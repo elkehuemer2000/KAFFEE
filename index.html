@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lunar Kaffee</title>
+<script src="native-bundle.js" onerror="void 0"></script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kaffee">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f6e4c3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #5b3a26;
+    --muted: #a98a6c;
+    --card: #fffaf0;
+    --page: #f6e5c4;
+    --accent: #e8603c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--page); }
+  body {
+    min-height: 100vh; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center;
+  }
+  .app { width: min(430px, 100%); padding-bottom: 40px; }
+
+  /* ---------- Szene ---------- */
+  .scene { position: relative; background: #fff0d6; }
+  .scene svg { display: block; width: 100%; height: auto; }
+  .head { position: absolute; left: 22px; right: 22px; top: 26px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .title { font-size: 24px; font-weight: 800; line-height: 1.1; margin-top: 2px; letter-spacing: -.01em; }
+  .timer { text-align: right; font-variant-numeric: tabular-nums; }
+  .timer b { font-size: 22px; font-weight: 800; }
+  .timer span { font-size: 12px; color: var(--muted); margin-left: 2px; font-weight: 600; }
+
+  /* ---------- Karte ---------- */
+  .card {
+    background: var(--card); border-radius: 30px; margin: -26px 14px 0; position: relative;
+    padding: 20px 22px 18px; box-shadow: 0 10px 30px rgba(91, 58, 38, .14);
+  }
+  .big { display: flex; align-items: baseline; gap: 6px; }
+  .big #weight { font-size: 76px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 22px; font-weight: 700; color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; gap: 16px; }
+  .flowbox { flex: 1; }
+  .flowbox svg { width: 100%; height: 34px; display: block; }
+  .lbl { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .05em; margin-top: 4px; }
+  .lbl b { color: var(--ink); font-size: 15px; letter-spacing: 0; margin-right: 3px; font-variant-numeric: tabular-nums; }
+  .target { text-align: right; }
+  .target input {
+    width: 86px; text-align: right; font: 800 26px ui-rounded, system-ui, sans-serif; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 2px dashed #d9c3a0; padding: 0 0 2px; outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .seg { display: flex; background: #f3e4c8; border-radius: 14px; padding: 4px; margin-bottom: 16px; }
+  .seg button { flex: 1; box-shadow: none; background: transparent; padding: 10px 6px; border-radius: 11px; color: var(--muted); font-size: 14px; }
+  .seg button small { display: block; font-size: 11px; font-weight: 600; opacity: .85; }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(91, 58, 38,.15); }
+  .auto { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 700; font-size: 14px; }
+  .auto input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .auto em { margin-left: auto; font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); }
+  .auto em.ok { color: #2fae6a; }
+  .progress { height: 8px; border-radius: 8px; background: #f3e4c8; margin-top: 18px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #f4a742, #e8603c); transition: width .25s; }
+
+  /* ---------- Buttons ---------- */
+  .buttons { display: flex; gap: 10px; justify-content: center; margin: 18px 14px 0; }
+  button {
+    flex: 1; border: 0; border-radius: 16px; padding: 14px 10px; font: 700 15px ui-rounded, system-ui, sans-serif;
+    background: #fff; color: var(--ink); box-shadow: 0 3px 10px rgba(91, 58, 38, .10); cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; flex: 1.6; }
+  button:disabled { opacity: .45; }
+  .conn { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; min-height: 1.2em; padding: 0 14px; }
+
+  details { margin: 20px 18px 0; font-size: 13px; color: var(--muted); }
+  summary { cursor: pointer; font-weight: 700; }
+  details label { display: block; margin-top: 10px; }
+  details input { width: 70px; border: 1px solid #dfc9a5; border-radius: 8px; padding: 4px 6px; font: inherit; background: #fff; color: var(--ink); }
+  pre { background: #fff; border-radius: 10px; padding: 10px; max-height: 170px; overflow: auto; font-size: 11px; white-space: pre-wrap; color: #8b6b4e; }
+
+  .beanrow { display: flex; gap: 8px; margin-bottom: 12px; }
+  .beanrow select { flex: 1; min-width: 0; border: 0; background: #f3e4c8; color: var(--ink); font: 700 15px ui-rounded, system-ui, sans-serif; padding: 12px 14px; border-radius: 14px; appearance: none; -webkit-appearance: none; }
+  button.mini { flex: none; padding: 8px 14px; font-size: 13px; border-radius: 12px; }
+  .beanrow button.mini { padding: 0 16px; font-size: 20px; background: #f3e4c8; box-shadow: none; }
+  .buttons.second { margin-top: 10px; }
+  .sheet-back { position: fixed; inset: 0; background: rgba(60, 35, 20, .42); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-back[hidden] { display: none; }
+  .sheet { width: min(430px, 100%); max-height: 90vh; overflow: auto; background: var(--card); border-radius: 28px 28px 0 0; padding: 18px 18px 30px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .sheet h2 { margin: 0; font-size: 20px; }
+  .sheet .muted, .sheet small { color: var(--muted); }
+  .sheet .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #ecdcc0; }
+  .sheet .form { display: grid; gap: 8px; margin-top: 14px; }
+  .sheet input[type=text], .sheet input[type=number], .sheet select {
+    width: 100%; border: 1px solid #dfc9a5; background: #fff; border-radius: 12px; padding: 11px 12px; font: 600 15px ui-rounded, system-ui, sans-serif; color: var(--ink);
+  }
+  .sheet button.primary { flex: none; padding: 13px; }
+  .shot { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #ecdcc0; font-size: 14px; }
+  .shot input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .shot .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #dfc9a5; }
+  .shot .info { flex: 1; min-width: 0; }
+  .shot small { display: block; line-height: 1.4; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin: 4px 0 10px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; font-size: 14px; z-index: 60; box-shadow: 0 8px 24px rgba(60,35,20,.3); }
+  .toast[hidden] { display: none; }
+  html.native body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  html.native { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html.native input, html.native textarea { -webkit-user-select: text; user-select: text; }
+  body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  @media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }
+  .mascot, .mshow, .bubble { z-index: 12; }
+  .mascot[hidden], .mshow[hidden], .bubble[hidden] { display: none !important; }
+  .mascot { position: absolute; right: 2.5%; bottom: 15.5%; width: clamp(62px, 15.5%, 96px); pointer-events: none; }
+  .mascot svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 3px 0 rgba(60,35,20,.25)); }
+  .mclose { z-index: 3; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: #fffaf0; color: var(--ink); font: 700 13px/1 system-ui; cursor: pointer; pointer-events: auto; box-shadow: none; }
+  .mshow { position: absolute; right: 2.5%; bottom: 16%; width: 38px; height: 38px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: #fffaf0; font-size: 18px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+  .bubble { position: absolute; right: 100%; bottom: 82%; width: max-content; max-width: min(62vw, 250px); margin-right: -26px; background: #fffaf0; border: 3px solid var(--ink); border-radius: 18px; padding: 9px 12px; font: 600 13px/1.35 ui-rounded, system-ui, sans-serif; color: var(--ink); box-shadow: 0 4px 0 rgba(60,35,20,.3); pointer-events: auto; cursor: pointer; animation: bubIn .25s cubic-bezier(.2,1.5,.4,1); }
+  .bubble::after { content: ''; position: absolute; right: 22px; bottom: -13px; width: 16px; height: 16px; background: #fffaf0; border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(40deg) skew(8deg, 8deg); }
+  @keyframes bubIn { from { opacity: 0; transform: translateY(8px) scale(.85); } to { opacity: 1; transform: none; } }
+  #mBody, #mBodyC { transform-origin: 40px 100px; animation: mBob 2.6s ease-in-out infinite; }
+  @keyframes mBob { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.02); } }
+  .mascot.talk #mBody, .mascot.talk #mBodyC { animation: mTalk .32s ease-in-out infinite; }
+  @keyframes mTalk { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-4px) rotate(1.5deg); } }
+  .mascot.jump #mBody, .mascot.jump #mBodyC { animation: mJump .5s ease-in-out 4; }
+  @keyframes mJump { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-16px) rotate(4deg); } }
+  #mMouth, #mMouthC { transform-origin: 40px 70px; transform: scaleY(.45); }
+  .mascot.talk #mMouth, .mascot.talk #mMouthC { animation: mMouth .22s ease-in-out infinite; }
+  @keyframes mMouth { 0%,100% { transform: scaleY(.45); } 50% { transform: scaleY(1.6); } }
+  #mEyes, #mEyesC { transform-origin: 40px 54px; animation: mBlink 4.5s infinite; }
+  @keyframes mBlink { 0%,94%,100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+  #mArmL, #mArmLC { transform-origin: 18px 68px; }
+  .mascot.talk #mArmL, .mascot.jump #mArmL, .mascot.talk #mArmLC, .mascot.jump #mArmLC { animation: mWave .45s ease-in-out infinite; }
+  #mSteam { animation: mSteam 2.4s ease-in-out infinite; }
+  @keyframes mSteam { 0%,100% { opacity: .35; transform: translateY(0); } 50% { opacity: .9; transform: translateY(-3px); } }
+  .mascot.cup #mBody, .mascot:not(.cup) #mBodyC { display: none; }
+  @keyframes mWave { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
+  .graderow { display: flex; gap: 8px; margin: -4px 0 8px; align-items: center; }
+  .graderow input { flex: 1; min-width: 0; border: 3px solid var(--ink); background: #fffaf0; color: var(--ink); border-radius: 14px; padding: 9px 12px; font: 600 14px ui-rounded, system-ui, sans-serif; }
+  .refcard { margin-top: 12px; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; background: #fffaf0; font-size: 12px; }
+  .refcard[hidden] { display: none; }
+  .refcard svg { width: 100%; height: auto; display: block; }
+  .refcard b { display: block; font-size: 12px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
+  .stat-grid div { background: #fffaf0; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; }
+  .stat-grid b { display: block; font-size: 22px; }
+  .stat-grid small { color: #8a6d55; }
+  .sheet h3 { margin: 16px 0 6px; font-size: 15px; }
+  .taste { display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto; align-items: center; text-align: left; width: 100%; margin-bottom: 8px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 14px; background: #fffaf0; font: inherit; color: var(--ink); cursor: pointer; }
+  .taste span { grid-row: span 2; font-size: 26px; }
+  .taste small { color: #8a6d55; }
+  .taste:active { background: #ffe9c7; }
+  #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 70; }
+  .perfect { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.6); z-index: 71; text-align: center; background: #fff7e8; border: 4px solid var(--ink); border-radius: 22px; padding: 16px 26px; box-shadow: 0 10px 0 rgba(60,35,20,.35); opacity: 0; transition: transform .45s cubic-bezier(.2,1.6,.4,1), opacity .3s; max-width: 86vw; }
+  .perfect.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .perfect b { display: block; font-size: clamp(22px, 5vw, 38px); color: #c8561f; }
+  .perfect span { font-size: clamp(13px, 2.4vw, 17px); font-weight: 700; }
+
+  /* ---------- Katzen ---------- */
+  .bob { animation: bob var(--step, .55s) ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-1.2px); } }
+  .leg { transform-box: fill-box; transform-origin: 50% 0; animation: step .55s ease-in-out infinite alternate; animation-duration: var(--step, .55s); }
+  .leg.b { animation-direction: alternate-reverse; }
+  @keyframes step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: tail 1.8s ease-in-out infinite alternate; }
+  @keyframes tail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+  .frozen .leg, .frozen .bob { animation-play-state: paused; }
+  .blink { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5s infinite; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+
+  .cupD, .spoutD { display: none; }
+  .double .cupD, .double .spoutD { display: inline; }
+  .double .cupS, .double .spoutS { display: none; }
+
+  /* ---------- Cartoon-Look ---------- */
+  body { font-family: "Fredoka", ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; background: #f6e5c4; }
+  .eyebrow { font-weight: 600; }
+  .title { font-weight: 700; text-shadow: 0 2px 0 #fff7e8, 0 0 10px #fff7e8; }
+  .timer b { font-weight: 700; text-shadow: 0 2px 0 #fff7e8; }
+  .card { border: 3px solid var(--ink); box-shadow: 0 7px 0 rgba(91, 58, 38, .25); border-radius: 30px; }
+  .big #weight { font-weight: 700; }
+  button { font-family: inherit; font-weight: 600; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); background: #fffaf0; transition: transform .08s, box-shadow .08s; }
+  button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  button.primary { background: var(--accent); color: #fff; }
+  button:disabled { box-shadow: 0 4px 0 rgba(91,58,38,.3); border-color: rgba(91,58,38,.35); }
+  .seg { border: 3px solid var(--ink); background: #f3e4c8; }
+  .seg button, .beanrow button.mini { border: 0; box-shadow: none; background: transparent; }
+  .seg button:active:not(:disabled) { transform: none; }
+  .seg button.on { background: #fffaf0; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); color: var(--ink); }
+  .beanrow select { border: 3px solid var(--ink); font-family: inherit; font-weight: 600; background: #fffaf0; }
+  .beanrow button.mini { border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #f4a742; font-weight: 700; }
+  .progress { height: 14px; border: 2px solid var(--ink); background: #f3e4c8; }
+  .progress i { background: linear-gradient(90deg, #f4a742, #e8603c); }
+  .target input { font-family: inherit; }
+  .sheet { border: 3px solid var(--ink); border-bottom: 0; }
+  .sheet input[type=text], .sheet input[type=number], .sheet select, details input { border: 2px solid var(--ink); font-family: inherit; }
+  .toast { border: 2px solid #fff7e8; }
+
+  /* ---------- Animationen ---------- */
+  .stream { stroke-dasharray: 5 6; opacity: 0; transition: opacity .12s; }
+  .flowing .stream { opacity: 1; animation: flow .3s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -11; } }
+  .puff { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .brewing .puff { animation: puff 2.4s ease-out infinite; }
+  .brewing .puff:nth-child(2) { animation-delay: .8s; }
+  .brewing .puff:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes puff { 0% { opacity: 0; transform: translateY(8px) scale(.5); } 25% { opacity: .75; } 100% { opacity: 0; transform: translateY(-10px) scale(1.5); } }
+  #glow { opacity: 0; transition: opacity .4s; }
+  .brewing #glow { opacity: 1; }
+  .rise { opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .brewing .rise { animation: rise 3s ease-in infinite; }
+  .brewing .rise:nth-child(2) { animation-delay: 1.5s; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .55; } 100% { opacity: 0; transform: translateY(-20px); } }
+  .brewing #led { fill: #6ee79a; }
+  #fill, #crema { transition: y .25s ease, height .25s ease; }
+  #needle { transform-box: fill-box; transform-origin: 100% 100%; transition: transform .6s ease; }
+  .brewing #needle { transform: rotate(60deg); }
+
+  /* ---------- Querformat (Desktop/Tablet): Szene links, Bedienung rechts ---------- */
+  @media (min-width: 860px) {
+    body { padding: 24px; align-items: flex-start; }
+    .app { width: min(1700px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 28px; align-content: start; padding-bottom: 24px; }
+    .scene { grid-column: 1; grid-row: 1 / span 6; align-self: start; justify-self: center; width: min(100%, calc((100vh - 54px) * 1.1765)); position: sticky; top: 24px;
+             border: 3px solid var(--ink); border-radius: 32px; overflow: hidden; box-shadow: 0 8px 0 rgba(91, 58, 38, .25); }
+    .app > :not(.scene) { grid-column: 2; }
+    .card { margin: 0; }
+    .buttons { margin: 18px 0 0; }
+    .buttons.second { margin-top: 10px; }
+    .conn { padding: 0; text-align: left; }
+    details { margin: 16px 4px 0; }
+    .head { left: 3.2%; right: 3.2%; top: 6.5%; }
+    .eyebrow { font-size: clamp(12px, 1.2vw, 18px); }
+    .title { font-size: clamp(28px, 3.1vw, 50px); }
+    .timer b { font-size: clamp(26px, 2.7vw, 42px); }
+    .timer span { font-size: clamp(14px, 1.3vw, 20px); }
+    .big #weight { font-size: 84px; }
+    .sheet-back { align-items: center; }
+    .sheet { width: min(540px, 94%); border-radius: 28px; border-bottom: 3px solid var(--ink); max-height: 86vh; }
+  }
+
+  /* ---------- Start-Button & Empfehlungen ---------- */
+  .startbtn { width: 100%; margin-top: 14px; padding: 16px; font-size: 20px; font-weight: 700; background: var(--accent); color: #fff; border-radius: 18px; }
+  .startbtn.running { background: var(--ink); }
+  .coach { margin-top: 14px; border: 2px solid var(--ink); border-left-width: 9px; border-radius: 14px; padding: 10px 12px; background: #fffaf0; font-size: 14px; line-height: 1.4; }
+  .coach b { display: block; font-size: 15px; }
+  .coach ul { margin: 4px 0 0; padding-left: 18px; }
+  .coach ul:empty { display: none; }
+  .coach[data-level=idle] { border-left-color: #cdb892; }
+  .coach[data-level=info] { border-left-color: #8a5cc8; }
+  .coach[data-level=ok]   { border-left-color: #2fae6a; }
+  .coach[data-level=fast] { border-left-color: #e8603c; }
+  .coach[data-level=slow] { border-left-color: #3a8f86; }
+  .coach[data-level=warn] { border-left-color: #e0a43a; }
+  .timer em { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); text-align: right; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="scene" id="scene">
+    <div class="mascot" id="mascot" hidden>
+      <div class="bubble" id="mBubble" hidden><span id="mText"></span></div>
+      <button class="mclose" id="mClose" type="button" aria-label="Bohni ausblenden" title="Bohni ausblenden">×</button>
+      <svg id="mSvg" viewBox="0 0 80 112" aria-label="Bohni, dein Barista" role="img">
+        <ellipse cx="40" cy="108" rx="22" ry="3.5" fill="rgba(60,35,20,.18)"/>
+        <g id="mBodyC">
+          <g id="mSteam" fill="none" stroke="#e8603c" stroke-width="3" stroke-linecap="round"><path d="M30 38 q-5 -7 0 -12 q5 -5 0 -10"/><path d="M42 36 q-5 -7 0 -12 q5 -5 0 -10"/><path d="M54 38 q-5 -7 0 -12 q5 -5 0 -10"/></g>
+          <g id="mArmLC"><path d="M18 70 Q6 72 6 84" fill="none" stroke="#5a3a26" stroke-width="6" stroke-linecap="round"/><circle cx="6" cy="85" r="4.2" fill="#f3d3a8" stroke="#5a3a26" stroke-width="2"/></g>
+          <path d="M62 62 q16 0 16 14 q0 14 -16 14" fill="none" stroke="#5a3a26" stroke-width="8" stroke-linecap="round"/><path d="M62 62 q16 0 16 14 q0 14 -16 14" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="40" cy="101" rx="30" ry="6" fill="#e8603c" stroke="#5a3a26" stroke-width="3"/>
+          <path d="M12 46 H68 Q68 98 40 98 Q12 98 12 46 Z" fill="#fffaf0" stroke="#5a3a26" stroke-width="3.5" stroke-linejoin="round"/>
+          <ellipse cx="40" cy="46" rx="28" ry="7" fill="#8b5734" stroke="#5a3a26" stroke-width="3.5"/>
+          <ellipse cx="32" cy="45" rx="9" ry="2.2" fill="#c68a5a" opacity=".7"/>
+          <g id="mEyesC"><ellipse cx="30" cy="68" rx="4.6" ry="5.6" fill="#3b2415"/><ellipse cx="50" cy="68" rx="4.6" ry="5.6" fill="#3b2415"/><circle cx="31.4" cy="66" r="1.5" fill="#fff"/><circle cx="51.4" cy="66" r="1.5" fill="#fff"/></g>
+          <circle cx="21" cy="78" r="4" fill="#f08a7a" opacity=".6"/><circle cx="59" cy="78" r="4" fill="#f08a7a" opacity=".6"/>
+          <ellipse id="mMouthC" cx="40" cy="79" rx="6" ry="3.5" fill="#3b2415"/>
+        </g>
+        <g id="mBody">
+          <rect x="26" y="92" width="10" height="14" rx="5" fill="#5a3a26"/><rect x="44" y="92" width="10" height="14" rx="5" fill="#5a3a26"/>
+          <g id="mArmL"><path d="M18 68 Q6 70 6 82" fill="none" stroke="#5a3a26" stroke-width="6" stroke-linecap="round"/><circle cx="6" cy="83" r="4.2" fill="#f3d3a8" stroke="#5a3a26" stroke-width="2"/></g>
+          <path d="M62 68 Q74 72 72 84" fill="none" stroke="#5a3a26" stroke-width="6" stroke-linecap="round"/><circle cx="72" cy="85" r="4.2" fill="#f3d3a8" stroke="#5a3a26" stroke-width="2"/>
+          <ellipse cx="40" cy="64" rx="27" ry="34" fill="#8b5734" stroke="#5a3a26" stroke-width="3.5"/>
+          <path d="M40 31 C28 48 52 60 40 97" fill="none" stroke="#5a3a26" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+          <ellipse cx="29" cy="44" rx="6" ry="3.4" fill="#fff" opacity=".28" transform="rotate(-25 29 44)"/>
+          <path d="M20 82 Q40 96 60 82 L58 98 Q40 106 22 98 Z" fill="#fffaf0" stroke="#5a3a26" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M24 38 Q40 30 56 38 L54 44 Q40 38 26 44 Z" fill="#e8603c" stroke="#5a3a26" stroke-width="2.5" stroke-linejoin="round"/>
+          <g id="mEyes"><ellipse cx="31" cy="54" rx="5" ry="6" fill="#fff" stroke="#5a3a26" stroke-width="2"/><ellipse cx="49" cy="54" rx="5" ry="6" fill="#fff" stroke="#5a3a26" stroke-width="2"/>
+            <circle cx="32" cy="55" r="2.6" fill="#3b2415"/><circle cx="50" cy="55" r="2.6" fill="#3b2415"/><circle cx="33" cy="53.6" r=".9" fill="#fff"/><circle cx="51" cy="53.6" r=".9" fill="#fff"/></g>
+          <circle cx="23" cy="66" r="4" fill="#f08a7a" opacity=".6"/><circle cx="57" cy="66" r="4" fill="#f08a7a" opacity=".6"/>
+          <ellipse id="mMouth" cx="40" cy="70" rx="6" ry="3.5" fill="#3b2415"/>
+        </g>
+      </svg>
+    </div>
+    <button class="mshow" id="mShow" type="button" aria-label="Bohni einblenden" title="Bohni einblenden" hidden>💬</button>
+    <div class="head">
+      <div>
+        <div class="eyebrow" id="eyebrow">Waage</div>
+        <div class="title" id="title">Nicht verbunden</div>
+      </div>
+      <div class="timer"><b id="time">0.0</b><span>s</span><em id="timeSrc"></em></div>
+    </div>
+
+    <svg viewBox="0 0 400 340" aria-label="Café-Szene mit Espressomaschine und Katzen">
+      <defs>
+        <pattern id="tiles" width="42" height="42" patternUnits="userSpaceOnUse">
+          <rect width="42" height="42" fill="#fff7ea"/>
+          <path d="M42 0V42H0" fill="none" stroke="#ecd9b8" stroke-width="3"/>
+          <path d="M7 7 H19" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        </pattern>
+        <pattern id="grill" width="14" height="16" patternUnits="userSpaceOnUse">
+          <rect x="3" y="1" width="8" height="14" rx="2.5" fill="#3d2b20"/>
+        </pattern>
+        <linearGradient id="cof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5126"/><stop offset="1" stop-color="#4d2a12"/></linearGradient>
+        <radialGradient id="glowG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".95"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="lampLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient>
+        <clipPath id="cupClip"><path d="M200 208 H264 L258 234 Q257 241 249 241 H215 Q207 241 206 234 Z"/></clipPath>
+        <clipPath id="cupClipA"><path d="M191 208 H229 L223 234 Q222 241 214 241 H206 Q198 241 197 234 Z"/></clipPath>
+        <clipPath id="cupClipB"><path d="M235 208 H273 L267 234 Q266 241 258 241 H250 Q242 241 241 234 Z"/></clipPath>
+      </defs>
+
+      <!-- Wand, Balken, Lampe -->
+      <rect width="400" height="270" fill="url(#tiles)"/>
+      <path d="M236 60 L170 262 H340 L274 60 Z" fill="url(#lampLight)"/>
+      <rect x="-4" y="-4" width="408" height="16" fill="#a56a33" stroke="#5b3a26" stroke-width="3"/>
+      <path d="M0 4 H400" stroke="#c98a4b" stroke-width="3"/>
+      <g stroke="#5b3a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <line x1="255" y1="12" x2="255" y2="33" fill="none"/>
+        <path d="M234 58 Q234 33 255 33 Q276 33 276 58 Z" fill="#f2b632"/>
+        <ellipse cx="255" cy="60" rx="10" ry="4" fill="#fff2a8"/>
+      </g>
+      <path d="M243 47 Q245 40 251 38" fill="none" stroke="#fff6c8" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- Regal -->
+      <g stroke="#5b3a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M26 112 v16 l18 -16 Z M356 112 v16 l-18 -16 Z" fill="#a56a33"/>
+        <rect x="-4" y="104" width="408" height="10" rx="3" fill="#c98a4b"/>
+        <rect x="22" y="76" width="32" height="28" rx="8" fill="#f6b94a"/>
+        <rect x="19" y="68" width="38" height="11" rx="5" fill="#e8603c"/>
+        <circle cx="38" cy="92" r="6" fill="#fff7ea" stroke-width="2"/>
+        <rect x="66" y="84" width="26" height="20" rx="7" fill="#e8603c"/>
+        <path d="M92 90 q10 0 9 7 q-1 6 -9 5" fill="none"/>
+        <rect x="104" y="80" width="28" height="24" rx="7" fill="#54b9b0"/>
+        <path d="M132 87 q11 0 9 8 q-2 6 -9 5" fill="none"/>
+        <path d="M356 90 H384 L380 104 H360 Z" fill="#e07a4f"/>
+        <path d="M370 90 C356 84 357 66 368 60 C380 66 381 82 370 90 Z" fill="#6cc177"/>
+        <path d="M376 88 C384 80 392 74 396 64 C388 64 378 72 376 88 Z" fill="#8fd68a"/>
+      </g>
+      <path d="M29 83 q-1 6 0 12 M73 90 h8" fill="none" stroke="#fff7ea" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+      <!-- Bild an der Wand -->
+      <g stroke="#5b3a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="350" y="128" width="42" height="48" rx="6" fill="#e2a965"/>
+        <rect x="357" y="135" width="28" height="34" rx="3" fill="#fff7ea" stroke-width="2"/>
+        <path d="M364 152 h14 v6 q0 7 -7 7 q-7 0 -7 -7 Z" fill="#e8603c" stroke-width="2"/>
+        <path d="M368 148 q-2 -4 0 -7 M374 148 q-2 -4 0 -7" fill="none" stroke-width="2"/>
+      </g>
+
+      <!-- Katzen (hinter Mühle und Maschine) -->
+      <!-- Graue Hauskatze, läuft von rechts nach links -->
+      <g id="wG" style="display:none"><g class="bob" stroke="#5b3a26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <g class="tail"><path d="M-21 -24 C-40 -26 -40 -48 -31 -57" fill="none" stroke-width="9"/><path d="M-21 -24 C-40 -26 -40 -48 -31 -57" fill="none" stroke="#9aa0ab" stroke-width="5"/></g>
+        <rect class="leg b" x="-18" y="-18" width="6" height="18" rx="3" fill="#7d838d"/>
+        <rect class="leg" x="-9" y="-18" width="6" height="18" rx="3" fill="#7d838d"/>
+        <ellipse cx="0" cy="-25" rx="22" ry="10.5" fill="#9aa0ab"/>
+        <path d="M-8 -33 l2 6 M0 -34 l2 7 M8 -33 l2 6" fill="none" stroke="#6d727c" stroke-width="2"/>
+        <rect class="leg" x="8" y="-18" width="6" height="18" rx="3" fill="#aeb3bc"/>
+        <rect class="leg b" x="16" y="-18" width="6" height="18" rx="3" fill="#aeb3bc"/>
+        <path d="M18 -38 L19 -51 L27 -41 Z M26 -41 L32 -51 L34 -37 Z" fill="#9aa0ab"/>
+        <circle cx="25" cy="-33" r="10" fill="#9aa0ab"/>
+        <ellipse cx="29.5" cy="-33.5" rx="2.3" ry="2.7" fill="#fff" stroke-width="1.2"/>
+        <circle cx="30" cy="-33.5" r="1.3" fill="#2a1d14" stroke="none"/>
+        <path d="M33 -30 h3.4 l-1.7 2.2 z" fill="#e58a9a" stroke-width="1"/>
+      </g></g>
+      <!-- Schwarze Langhaarkatze, läuft von links nach rechts -->
+      <g id="wB" style="display:none"><g class="bob" stroke="#5b3a26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <g class="tail"><path d="M-24 -26 C-52 -24 -54 -58 -38 -68 C-45 -53 -35 -43 -24 -36 Z" fill="#2a2733"/></g>
+        <rect class="leg b" x="-19" y="-18" width="7" height="18" rx="3.5" fill="#1c1a24"/>
+        <rect class="leg" x="-9" y="-18" width="7" height="18" rx="3.5" fill="#1c1a24"/>
+        <ellipse cx="0" cy="-26" rx="25" ry="12.5" fill="#2a2733"/>
+        <path d="M-22 -19 l-2 9 l6 -5 l2 8 l5 -7 l3 8 l4 -8 l5 7 l3 -8 l5 7 l3 -7 l6 5 l-2 -8 Z" fill="#2a2733"/>
+        <rect class="leg" x="9" y="-18" width="7" height="18" rx="3.5" fill="#1c1a24"/>
+        <rect class="leg b" x="18" y="-18" width="7" height="18" rx="3.5" fill="#1c1a24"/>
+        <path d="M18 -38 L19 -53 L27 -42 Z M27 -42 L34 -53 L38 -38 Z" fill="#2a2733"/>
+        <path d="M19 -30 l-7 6 l9 -1 Z M37 -30 l6 5 l-9 -1 Z" fill="#2a2733"/>
+        <circle cx="28" cy="-34" r="10.5" fill="#2a2733"/>
+        <ellipse cx="32" cy="-35" rx="2.6" ry="3" fill="#d4e34a" stroke-width="1.2"/>
+        <rect x="31.5" y="-37.4" width="1.1" height="4.6" rx=".5" fill="#0e0d12" stroke="none"/>
+        <path d="M36 -31 h3.4 l-1.7 2.2 z" fill="#e58a9a" stroke-width="1"/>
+      </g></g>
+
+      <!-- Spähende Köpfe: tauchen hinter der Maschinen-Oberkante auf -->
+      <g id="pwB" transform="translate(212,116)" style="display:none"><g id="pB" stroke="#5b3a26" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="0" cy="16" rx="16" ry="11" fill="#2a2733"/>
+        <path d="M-16 10 l-7 6 l7 0 l-4 8 l9 -6 Z M16 10 l7 6 l-7 0 l4 8 l-9 -6 Z" fill="#2a2733"/>
+        <path d="M-13 -9 L-12 -27 L-2 -14 Z M13 -9 L12 -27 L2 -14 Z" fill="#2a2733"/>
+        <path d="M-10.5 -13 L-10.5 -22 L-5 -15 Z M10.5 -13 L10.5 -22 L5 -15 Z" fill="#8a6a9a" stroke="none"/>
+        <circle cx="0" cy="0" r="14" fill="#2a2733"/>
+        <path d="M-14 2 l-8 4 l8 3 Z M14 2 l8 4 l-8 3 Z" fill="#2a2733"/>
+        <g class="blink" stroke="none">
+          <ellipse cx="-5.5" cy="-1" rx="3.3" ry="3.8" fill="#d4e34a"/><ellipse cx="5.5" cy="-1" rx="3.3" ry="3.8" fill="#d4e34a"/>
+          <rect x="-6.2" y="-4.2" width="1.5" height="6.4" rx=".7" fill="#0e0d12"/><rect x="4.7" y="-4.2" width="1.5" height="6.4" rx=".7" fill="#0e0d12"/>
+          <circle cx="-4.2" cy="-3" r="1" fill="#fff"/><circle cx="6.8" cy="-3" r="1" fill="#fff"/>
+        </g>
+        <path d="M-1.8 4 H1.8 L0 6.4 Z" fill="#e58a9a" stroke-width="1"/>
+        <path d="M-9 7 L-21 5 M-9 9 L-21 11 M9 7 L21 5 M9 9 L21 11" fill="none" stroke="#e8dfef" stroke-width="1" opacity=".8"/>
+      </g></g>
+      <g id="pwG" transform="translate(300,116)" style="display:none"><g id="pG" stroke="#5b3a26" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="0" cy="15" rx="13" ry="10" fill="#9aa0ab"/>
+        <path d="M-11 -7 L-10 -24 L-2 -11 Z M11 -7 L10 -24 L2 -11 Z" fill="#9aa0ab"/>
+        <path d="M-8.5 -11 L-8.5 -19 L-4 -12 Z M8.5 -11 L8.5 -19 L4 -12 Z" fill="#f2a9b8" stroke="none"/>
+        <circle cx="0" cy="0" r="12.5" fill="#9aa0ab"/>
+        <path d="M-5 -11 l1 5 M0 -12 l0 6 M5 -11 l-1 5" fill="none" stroke="#6d727c" stroke-width="2"/>
+        <ellipse cx="0" cy="5.5" rx="6.5" ry="4.5" fill="#f1f0f5" stroke="none"/>
+        <g class="blink" stroke="none">
+          <ellipse cx="-5" cy="-1" rx="3" ry="3.4" fill="#f0c24a"/><ellipse cx="5" cy="-1" rx="3" ry="3.4" fill="#f0c24a"/>
+          <rect x="-5.6" y="-3.8" width="1.3" height="5.6" rx=".6" fill="#2a1d14"/><rect x="4.3" y="-3.8" width="1.3" height="5.6" rx=".6" fill="#2a1d14"/>
+          <circle cx="-3.8" cy="-2.6" r=".9" fill="#fff"/><circle cx="6.2" cy="-2.6" r=".9" fill="#fff"/>
+        </g>
+        <path d="M-1.6 3.4 H1.6 L0 5.4 Z" fill="#e58a9a" stroke-width="1"/>
+        <path d="M-7 6 L-18 4 M-7 8 L-18 10 M7 6 L18 4 M7 8 L18 10" fill="none" stroke="#fff" stroke-width="1" opacity=".9"/>
+      </g></g>
+
+      <!-- Mühle -->
+      <g stroke="#5b3a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M50 140 H100 L96 170 H54 Z" fill="#f6b94a"/>
+        <rect x="46" y="128" width="58" height="14" rx="6" fill="#8a5a3a"/>
+        <rect x="40" y="170" width="70" height="92" rx="13" fill="#54b9b0"/>
+        <rect x="54" y="184" width="28" height="18" rx="4" fill="#fff3dc"/>
+        <circle cx="95" cy="193" r="6" fill="#f2b632"/>
+        <rect x="54" y="214" width="42" height="8" rx="4" fill="#3a8f86"/>
+        <rect x="56" y="236" width="38" height="10" rx="5" fill="#3a8f86"/>
+      </g>
+      <g fill="#8a5126"><ellipse cx="66" cy="158" rx="5" ry="3.5"/><ellipse cx="80" cy="162" rx="5" ry="3.5"/><ellipse cx="90" cy="156" rx="5" ry="3.5"/><ellipse cx="74" cy="152" rx="5" ry="3.5"/><ellipse cx="86" cy="148" rx="5" ry="3.5"/></g>
+      <path d="M58 146 q-1 10 2 18" fill="none" stroke="#fff3c0" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <circle cx="61" cy="193" r="3" fill="#7fe6e0"/>
+
+      <!-- Maschine -->
+      <rect x="150" y="102" width="184" height="138" rx="18" fill="#fff3dc"/>
+      <path d="M300 104 H316 a18 18 0 0 1 18 18 V220 a18 18 0 0 1 -18 18 H300 Z" fill="#f1dcb4"/>
+      <rect x="150" y="102" width="184" height="138" rx="18" fill="none" stroke="#5b3a26" stroke-width="3"/>
+      <rect x="144" y="88" width="196" height="24" rx="12" fill="#e8603c" stroke="#5b3a26" stroke-width="3"/>
+      <path d="M156 96 H240" fill="none" stroke="#ff9a78" stroke-width="3" stroke-linecap="round"/>
+      <rect x="166" y="122" width="152" height="40" rx="10" fill="#3d2b20" stroke="#5b3a26" stroke-width="3"/>
+      <g stroke="#5b3a26" stroke-width="2.5">
+        <circle cx="184" cy="142" r="10" fill="#f2b632"/><circle cx="300" cy="142" r="10" fill="#f2b632"/>
+      </g>
+      <circle id="led" cx="184" cy="142" r="4" fill="#8a6a4a"/>
+      <line x1="300" y1="142" x2="300" y2="135" stroke="#5b3a26" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#fff6e8" stroke="none">
+        <circle class="puff" cx="226" cy="142" r="8"/><circle class="puff" cx="241" cy="138" r="7"/><circle class="puff" cx="233" cy="146" r="9"/>
+      </g>
+      <circle cx="176" cy="202" r="15" fill="#fff6e0" stroke="#5b3a26" stroke-width="3"/>
+      <circle cx="176" cy="202" r="10.5" fill="none" stroke="#f2b632" stroke-width="2"/>
+      <line id="needle" x1="176" y1="202" x2="168" y2="195" stroke="#e8603c" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="176" cy="202" r="2.4" fill="#5b3a26"/>
+      <ellipse id="glow" cx="232" cy="214" rx="48" ry="34" fill="url(#glowG)"/>
+
+      <!-- Gruppenkopf + Siebträger -->
+      <g stroke="#5b3a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="212" y="166" width="40" height="16" rx="6" fill="#d9d9e2"/>
+        <rect class="spoutS" x="227" y="188" width="10" height="8" rx="2" fill="#b9b9c6" stroke-width="2.5"/>
+        <rect class="spoutD" x="216" y="188" width="10" height="8" rx="2" fill="#b9b9c6" stroke-width="2.5"/>
+        <rect class="spoutD" x="238" y="188" width="10" height="8" rx="2" fill="#b9b9c6" stroke-width="2.5"/>
+        <path d="M253 189 L298 202" fill="none" stroke-width="13"/>
+        <ellipse cx="232" cy="186" rx="23" ry="7" fill="#eeeef4"/>
+      </g>
+      <path d="M253 189 L298 202" fill="none" stroke="#a56a33" stroke-width="7" stroke-linecap="round"/>
+      <path d="M257 187 L292 197" fill="none" stroke="#d9954f" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Pfoten auf der Kante -->
+      <g id="kwB" transform="translate(212,88)"><g id="kB" style="opacity:0" stroke="#5b3a26" stroke-width="2.2">
+        <ellipse cx="-9" cy="0" rx="5.5" ry="3.8" fill="#2a2733"/><ellipse cx="9" cy="0" rx="5.5" ry="3.8" fill="#2a2733"/>
+      </g></g>
+      <g id="kwG" transform="translate(300,88)"><g id="kG" style="opacity:0" stroke="#5b3a26" stroke-width="2.2">
+        <ellipse cx="-8" cy="0" rx="5" ry="3.6" fill="#9aa0ab"/><ellipse cx="8" cy="0" rx="5" ry="3.6" fill="#9aa0ab"/>
+      </g></g>
+
+      <!-- Abtropfblech -->
+      <rect x="152" y="238" width="184" height="26" rx="7" fill="#7a5238" stroke="#5b3a26" stroke-width="3"/>
+      <rect x="158" y="243" width="172" height="16" fill="url(#grill)"/>
+
+      <!-- Tasse(n): Single = eine, Double = zwei, der Strahl teilt sich -->
+      <g class="cupS">
+        <path d="M200 208 H264 L258 234 Q257 241 249 241 H215 Q207 241 206 234 Z" fill="#fffaf0" opacity=".78"/>
+        <g clip-path="url(#cupClip)">
+          <rect id="fill" x="196" y="241" width="76" height="0" fill="url(#cof)"/>
+          <rect id="crema" x="196" y="241" width="76" height="0" fill="#d49a58"/>
+        </g>
+        <line class="stream" x1="232" y1="190" x2="232" y2="230" stroke="#7a4420" stroke-width="5" stroke-linecap="round"/>
+        <path d="M264 214 q15 0 12 10 q-2 9 -15 7" fill="none" stroke="#5b3a26" stroke-width="9" stroke-linecap="round"/>
+        <path d="M264 214 q15 0 12 10 q-2 9 -15 7" fill="none" stroke="#fff6e8" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M200 208 H264 L258 234 Q257 241 249 241 H215 Q207 241 206 234 Z" fill="none" stroke="#5b3a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M205 214 q1 10 3 17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+        <g fill="#fff" stroke="#e7cfa5" stroke-width="1.5">
+          <circle class="rise" cx="224" cy="204" r="4"/><circle class="rise" cx="240" cy="203" r="3.4"/>
+        </g>
+      </g>
+      <g class="cupD">
+        <!-- linke Tasse -->
+        <path d="M191 208 H229 L223 234 Q222 241 214 241 H206 Q198 241 197 234 Z" fill="#fffaf0" opacity=".78"/>
+        <g clip-path="url(#cupClipA)">
+          <rect id="fillA" x="187" y="241" width="46" height="0" fill="url(#cof)"/>
+          <rect id="cremaA" x="187" y="241" width="46" height="0" fill="#d49a58"/>
+        </g>
+        <line class="stream streamD" x1="221" y1="196" x2="211" y2="230" stroke="#7a4420" stroke-width="4" stroke-linecap="round"/>
+        <path d="M191 215 q-13 0 -11 9 q2 8 13 6" fill="none" stroke="#5b3a26" stroke-width="8" stroke-linecap="round"/>
+        <path d="M191 215 q-13 0 -11 9 q2 8 13 6" fill="none" stroke="#fff6e8" stroke-width="3" stroke-linecap="round"/>
+        <path d="M191 208 H229 L223 234 Q222 241 214 241 H206 Q198 241 197 234 Z" fill="none" stroke="#5b3a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M195 214 q1 9 3 15" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <g fill="#fff" stroke="#e7cfa5" stroke-width="1.5"><circle class="rise" cx="204" cy="204" r="3.6"/><circle class="rise" cx="218" cy="203" r="3"/></g>
+        <!-- rechte Tasse -->
+        <path d="M235 208 H273 L267 234 Q266 241 258 241 H250 Q242 241 241 234 Z" fill="#fffaf0" opacity=".78"/>
+        <g clip-path="url(#cupClipB)">
+          <rect id="fillB" x="231" y="241" width="46" height="0" fill="url(#cof)"/>
+          <rect id="cremaB" x="231" y="241" width="46" height="0" fill="#d49a58"/>
+        </g>
+        <line class="stream streamD" x1="243" y1="196" x2="253" y2="230" stroke="#7a4420" stroke-width="4" stroke-linecap="round"/>
+        <path d="M273 215 q13 0 11 9 q-2 8 -13 6" fill="none" stroke="#5b3a26" stroke-width="8" stroke-linecap="round"/>
+        <path d="M273 215 q13 0 11 9 q-2 8 -13 6" fill="none" stroke="#fff6e8" stroke-width="3" stroke-linecap="round"/>
+        <path d="M235 208 H273 L267 234 Q266 241 258 241 H250 Q242 241 241 234 Z" fill="none" stroke="#5b3a26" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M239 214 q1 9 3 15" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <g fill="#fff" stroke="#e7cfa5" stroke-width="1.5"><circle class="rise" cx="248" cy="204" r="3.6"/><circle class="rise" cx="262" cy="203" r="3"/></g>
+      </g>
+
+      <!-- Arbeitsplatte -->
+      <g stroke="#5b3a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="-4" y="262" width="408" height="22" rx="3" fill="#e2a965"/>
+        <rect x="-4" y="284" width="408" height="62" fill="#c98a4b"/>
+        <path d="M70 284 V346 M150 284 V346 M230 284 V346 M310 284 V346" fill="none" stroke="#a56a33" stroke-width="2.5"/>
+      </g>
+      <path d="M10 270 H60 M170 270 H240 M300 270 H380" fill="none" stroke="#f2c98a" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+
+  </div>
+
+  <div class="card">
+    <div class="beanrow">
+      <select id="beanSel" aria-label="Bohne"></select>
+      <button class="mini" id="btnBeanNew" aria-label="Neue Bohne">+</button>
+    </div>
+    <div class="graderow"><input id="grind" type="text" inputmode="decimal" placeholder="Mahlgrad der Mühle (z. B. 14)" aria-label="Mahlgrad"><span class="muted" id="roastInfo" style="font-size:12px"></span></div>
+    <div class="muted" id="beanWinInfo" style="font-size:12px;margin:-2px 2px 8px"></div>
+    <div class="seg" id="seg">
+      <button data-mode="single" data-target="36" data-warn="30">Single<small>36 g · Ton ab 30 g</small></button>
+      <button data-mode="double" data-target="18" data-warn="10">Double<small>18 g · Ton ab 10 g</small></button>
+    </div>
+    <div class="big"><span id="weight">0.0</span><small>g</small></div>
+    <div class="row">
+      <div class="flowbox">
+        <svg viewBox="0 0 120 34" preserveAspectRatio="none"><polyline id="spark" points="" fill="none" stroke="#e8603c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="lbl"><b id="flow">0.0</b>g/s</div>
+      </div>
+      <div class="target">
+        <input type="number" id="target" value="36" min="1" max="999" step="0.5" inputmode="decimal" aria-label="Zielgewicht">
+        <div class="lbl">STOPP BEI (g)</div>
+      </div>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="coach" id="coach" data-level="idle"><b id="coachHead">Bereit für den Bezug</b><ul id="coachList"><li>Drück „Start“, sobald du die Maschine aktivierst.</li></ul></div>
+    <div class="refcard" id="refCard" hidden><b id="refTitle"></b><svg id="refSvg" viewBox="0 0 320 120"></svg><span id="refDelta"></span></div>
+    <button class="startbtn" id="btnStart">▶ Start</button>
+    <label class="auto"><input type="checkbox" id="autoStop"> <span>Auto-Stopp</span> <em id="stopperState">Stopper nicht verbunden</em></label>
+  </div>
+
+  <div class="buttons">
+    <button class="primary" id="btnConnect">Verbinden</button>
+    <button id="btnTare" disabled>Tara</button>
+    <button id="btnStopper">Stopper</button>
+  </div>
+  <div class="buttons second">
+    <button id="btnBeans">Bohnen</button>
+    <button id="btnHist">Verlauf &amp; Vergleich</button>
+    <button id="btnStats">Statistik</button>
+  </div>
+  <div class="conn" id="conn"></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <details>
+    <summary>Einstellungen &amp; Debug</summary>
+    <label>Schwelle Durchfluss (g/s): <input type="number" id="thresh" value="0.4" min="0.05" step="0.05"></label>
+    <label>Warnton bei (g): <input type="number" id="warn" value="30" min="1" max="999" step="0.5"></label>
+    <label><input type="checkbox" id="warnOn" checked style="width:auto"> Warnton aktiv</label>
+    <label>Mühle: <select id="grindDir"><option value="coarser">höhere Zahl = gröber</option><option value="finer">höhere Zahl = feiner</option></select></label>
+    <label><button id="btnBackup" type="button" style="flex:none;padding:8px 14px">Backup &amp; Daten</button> <small id="backupInfo"></small></label>
+    <label id="installRow" hidden><button id="btnInstall" type="button" style="flex:none;padding:8px 14px">📲 Als App installieren</button> <small>startet dann im Vollbild wie eine App</small></label>
+    <label><input type="checkbox" id="mascotOn" checked style="width:auto"> Figur mit Sprechblase und Tipps anzeigen</label>
+    <label>Figur: <select id="mascotKind"><option value="bean">Kaffeebohne „Bohni“</option><option value="cup">Tasse „Tassi“</option></select></label>
+    <label><input type="checkbox" id="mascotVoice" checked style="width:auto"> Figur spricht laut (Sprachausgabe) <input type="range" id="mascotVol" min="0.2" max="1" step="0.1" value="0.8" style="width:90px"></label>
+    <label>Stimme: <select id="mascotVoiceSel"><option value="auto">automatisch (weich &amp; hell)</option></select></label>
+    <label>Tonlage: <input type="range" id="mascotPitch" min="0.8" max="2" step="0.05" value="1.4" style="width:110px"> <small>tiefer ↔ heller</small> <button id="mascotVoiceTest" type="button" style="flex:none;padding:6px 12px">Probe</button></label>
+    <label>Sie redet: <select id="mascotTalk"><option value="all">gesprächig (alle Tipps)</option><option value="few">nur Wichtiges</option></select></label>
+    <label><input type="checkbox" id="autoConn" checked style="width:auto"> Waage automatisch verbinden <small>(merkt sich die letzte Waage)</small></label>
+    <label><input type="checkbox" id="askRate" checked style="width:auto"> Nach dem Bezug nach dem Geschmack fragen</label>
+    <label><input type="checkbox" id="learnWin" checked style="width:auto"> Gelernten Zeitbereich der Bohne verwenden <small>(statt Soll-Zeit unten)</small></label>
+    <label><input type="checkbox" id="fxOn" checked style="width:auto"> Feuerwerk bei perfektem Shot</label>
+    <label><input type="checkbox" id="catsOn" checked style="width:auto"> Katzen anzeigen</label>
+    <label>Soll-Zeit (s): <input type="number" id="tMin" value="25" min="5" max="90"> bis <input type="number" id="tMax" value="30" min="5" max="90"> <small>(Start bis Ziel, für die Empfehlungen)</small></label>
+    <label>Vorlauf der Maschine: Preinfusion <input type="number" id="preInf" value="5" min="0" max="30" step="0.5"> s + Pause <input type="number" id="preWait" value="3" min="0" max="30" step="0.5"> s <small>(die Zeit zählt erst danach, auch die Waagen-Uhr startet verzögert)</small></label>
+    <label>Aktueller Druck der Maschine (bar): <input type="number" id="pressBar" value="9" min="1" max="15" step="0.5"> <small>(für die Druck-Empfehlung ab 5 s)</small></label>
+    <label><input type="checkbox" id="tareStart" checked style="width:auto"> Beim Start die Waage tarieren</label>
+    <label>Audio-Start: <select id="audioMode"><option value="off">Aus</option><option value="sound">Geräusch der Maschine</option><option value="voice">Sprache („Start“ / „Los“)</option></select></label>
+    <label id="audioSensRow">Empfindlichkeit: <input type="range" id="audioSens" min="1.5" max="8" step="0.5" value="3.5" style="width:140px"> <small id="audioSensVal"></small></label>
+    <div id="audioMeter" class="muted" style="font-size:12px;margin:2px 0 8px"><div style="height:8px;background:rgba(0,0,0,.12);border-radius:4px;position:relative;overflow:hidden"><div id="audioBar" style="height:100%;width:0;background:#c98a4b"></div><div id="audioThr" style="position:absolute;top:0;bottom:0;width:2px;background:#b3261e;left:50%"></div></div><span id="audioStatus">Audio-Start aus.</span></div>
+    <label><input type="checkbox" id="scaleTimer" style="width:auto"> Waage-Zeit verwenden <small>(Experiment: Start/Stopp des Waagen-Timers, Zeit von der Waage)</small></label>
+    <div id="scaleInfo" class="muted" style="margin-top:6px;font-size:12px">Waage-Zeit: –</div>
+    <label><button id="btnTimerTest" style="flex:none;padding:8px 14px" type="button">Timer-Test</button> <button id="btnCopyLog" style="flex:none;padding:8px 14px" type="button">Log kopieren</button></label>
+    <div id="timerTestResult" class="muted" style="margin-top:6px;font-size:12px">Timer-Test: Waage verbinden, dann tippen. Die App startet den Waagen-Timer 4 s lang und zeigt, welche Meldungen dabei neu ankommen.</div>
+    <pre id="pktStats" style="max-height:140px"></pre>
+    <label><button id="btnBeep" style="flex:none;padding:8px 14px">Ton testen</button></label>
+    <label>Vorhalt/Latenz (s): <input type="number" id="lat" value="0.8" min="0.1" max="4" step="0.1"> <small>(wird nach jedem Bezug automatisch gelernt)</small></label>
+    <label><button id="btnStopTest" style="flex:none;padding:8px 14px">Stopper testen</button></label>
+    <pre id="log"></pre>
+  </details>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---- Acaia BLE (aktuelle Lunar) + Fallback für ältere Modelle ----
+  const NEW = { service: '49535343-fe7d-4ae5-8fa9-9fafd205e455', notify: '49535343-1e4d-4bd9-ba61-23c647249616', write: '49535343-8841-43f4-a8d4-ecbe34729bb3' };
+  const OLD = { service: '00001820-0000-1000-8000-00805f9b34fb', notify: '00002a80-0000-1000-8000-00805f9b34fb', write: '00002a80-0000-1000-8000-00805f9b34fb' };
+
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+  const log = m => { const l = $('log'); l.textContent = (m + '\n' + l.textContent).slice(0, 4000); };
+
+  function encode(type, payload) {
+    const out = [0xEF, 0xDD, type]; let c1 = 0, c2 = 0;
+    payload.forEach((b, i) => { out.push(b); if (i % 2 === 0) c1 += b; else c2 += b; });
+    out.push(c1 & 0xFF, c2 & 0xFF);
+    return new Uint8Array(out);
+  }
+  const IDENT = encode(11, [0x30,0x31,0x32,0x33,0x34,0x35,0x36,0x37,0x38,0x39,0x30,0x31,0x32,0x33,0x34]);
+  const NOTIFY_REQ = encode(12, [9, 0, 1, 1, 2, 2, 5, 3, 4]);
+  const HEARTBEAT = encode(0, [2, 0]);
+  const TARE = encode(4, [0]);
+  const TIMER_START = encode(13, [0, 0]), TIMER_STOP = encode(13, [0, 2]), TIMER_RESET = encode(13, [0, 1]);   // Experiment
+
+  let device = null, writeChar = null, hbTimer = null, demoTimer = null;
+  let live = false; // verbunden oder Demo
+
+  // ---- Zustand ----
+  const samples = [];
+  const flowHist = [];
+  let grindBean = null, refAt = 0, lastCurve = [], droppedSaid = false;
+  let brewing = false, lastRise = 0, brewStart = 0, brewEnd = 0, sessionAt = 0, preOff = 0, timerStartId = null, scaleStopped = false, flowEndScaleT = null;
+  let displayW = 0, flow = 0;
+  let stopSent = false, stopInfo = null, demoStopped = false, demoDrip = 0, warned = false;
+  let recBuf = [];
+  let lastUp = 0, prevW = 0, scaleT = null, scaleTAt = 0, scaleRunAt = 0, shotTimeOverride = null, shotTimeSrc = 'app';
+  let session = false, firstDrop = null, tareGuard = 0, coachAt = 0, demoStep = 0, demoMul = 1;
+  let lastFlow = 0, streamFlow = 0, lastEvent = 0;   // Strahl-Animation: nur bei tatsächlich steigendem Gewicht
+  const SAVE_DEMO = location.hash === '#savedemo';
+
+  // Gelernte Latenz aus localStorage (nur Komfort, darf fehlschlagen)
+  try { const s = parseFloat(localStorage.getItem('lat')); if (s > 0) $('lat').value = s.toFixed(2); } catch {}
+
+  // Nach einem Auto-Stopp: Nachlauf messen und Latenz anpassen
+  function learn() {
+    if (!stopInfo || stopInfo.flow < 0.5) { stopInfo = null; return; }
+    const drip = displayW - stopInfo.w;                 // g, die nach dem Stopp noch kamen
+    const measured = Math.min(Math.max(drip / stopInfo.flow, 0.2), 3);
+    const next = 0.5 * stopInfo.lat + 0.5 * measured;
+    $('lat').value = next.toFixed(2);
+    try { localStorage.setItem('lat', next.toFixed(2)); } catch {}
+    log(`Nachlauf ${drip.toFixed(1)} g -> Latenz ${next.toFixed(2)} s (Endgewicht ${displayW.toFixed(1)} g)`);
+    stopInfo = null;
+  }
+
+  function onWeight(w, synthetic) {
+    const now = performance.now();
+    if (!synthetic) lastEvent = now;
+    if (now < tareGuard) { displayW = 0; render(); return; }   // direkt nach Start+Tara alte Werte ignorieren
+    displayW = w;
+    if (w > prevW + 0.05) lastUp = now;   // letzte echte Gewichtszunahme
+    prevW = w;
+    samples.push({ t: now, w });
+    while (samples.length && now - samples[0].t > 1500) samples.shift();
+
+    flow = 0;
+    if (samples.length > 1) {
+      const a = samples[0], b = samples[samples.length - 1];
+      const dt = (b.t - a.t) / 1000;
+      if (dt > 0.2) flow = Math.max((b.w - a.w) / dt, 0);
+    }
+    flowHist.push(flow); if (flowHist.length > 40) flowHist.shift();
+
+    const thresh = parseFloat($('thresh').value) || 0.4;
+
+    // Strahl: nur solange das Gewicht in den letzten 0,8 s wirklich steigt
+    const sw = samples.find(x => now - x.t <= 800);
+    const dtS = sw ? (now - sw.t) / 1000 : 0;
+    const fShort = dtS > 0.15 ? Math.max((displayW - sw.w) / dtS, 0) : 0;
+    if (fShort >= Math.max(thresh * 0.75, 0.3)) {
+      lastFlow = now; streamFlow = fShort;
+      if (session && brewing && firstDrop == null) { firstDrop = now - 500; lastRise = now; }   // erster Tropfen
+    }
+
+    if (flow > thresh) {
+      lastRise = now;
+      if (session && firstDrop == null) firstDrop = now - 1000;
+      if (!brewing) { brewing = true; brewStart = now; firstDrop = null; stopSent = false; stopInfo = null; warned = false; recBuf = [{ t: 0, w: displayW }]; }
+    }
+
+    // ---- Warnton: rechtzeitig zur Maschine kommen ----
+    const warnAt = parseFloat($('warn').value) || 0;
+    if ($('warnOn').checked && brewing && !warned && warnAt > 0 && displayW >= warnAt) {
+      warned = true;
+      log(`WARNTON bei ${displayW.toFixed(1)} g`);
+      beep(); say('Gleich geschafft – geh zur Maschine, um zu stoppen!', { prio: 2 });
+    }
+
+    // ---- Auto-Stopp: Gewicht + Fluss * Latenz erreicht das Ziel ----
+    const target = parseFloat($('target').value) || 36;
+    const lat = parseFloat($('lat').value) || 0.8;
+    if ($('autoStop').checked && brewing && !stopSent && displayW > 5 && displayW + flow * lat >= target) {
+      stopSent = true;
+      stopInfo = { w: displayW, flow, lat };
+      log(`STOPP bei ${displayW.toFixed(1)} g, Fluss ${flow.toFixed(2)} g/s`);
+      sendStop(); say('Stopp! Ziel erreicht.', { prio: 2 });
+    }
+
+    if (brewing) recBuf.push({ t: (now - brewStart) / 1000, w: displayW });
+    // Mit Start-Button: bis zum ersten Tropfen bis zu 30 s warten (Pumpe/Vorbrühung), danach 1,8 s Pause = Ende
+    const grace = (session && firstDrop == null) ? 30000 : 1800;
+    if (brewing && now - lastRise > grace) {
+      brewing = false; brewEnd = lastRise;
+      const had = session; session = false;
+      finalizeTime(now, !had); if (had) { clearTimeout(timerStartId); if (!scaleStopped) scaleCmd(TIMER_STOP); }
+      if (had && firstDrop == null) {
+        recBuf = [];
+        setCoach('warn', 'Start abgebrochen', ['Es kam 30 s lang kein Kaffee in der Waage an.']);
+        toast('Kein Durchfluss erkannt – Start abgebrochen');
+      } else { saveShot(had); learn(); }
+      firstDrop = null;
+    }
+    if (brewing && session) coachLive(now);
+    // Tasse weg / Tara: Zähler zurücksetzen
+    // Waagen-Timer gleich beim Flussende anhalten (nicht erst beim offiziellen Shot-Ende ~2 s später)
+    if (session && brewing && firstDrop != null && $('scaleTimer').checked && !demoTimer && writeChar) {
+      if (!scaleStopped && lastUp > brewStart && now - lastUp > 500 && scaleNow(now) != null) {
+        scaleStopped = true; flowEndScaleT = Math.max(scaleNow(now) - (now - lastUp) / 1000, 0);
+        scaleCmd(TIMER_STOP); log(`Waagen-Timer gestoppt, Flussende bei ${flowEndScaleT.toFixed(1)} s`);
+      } else if (scaleStopped && lastUp === now) {      // Fluss geht doch weiter → Timer fortsetzen
+        scaleStopped = false; flowEndScaleT = null; scaleCmd(TIMER_START);
+      }
+    }
+    if (!brewing && w < 0.3) { lastCurve = []; brewStart = 0; brewEnd = 0; shotTimeOverride = null; }
+    render();
+  }
+
+  // Double = zwei Tassen (gewählter Modus, sonst nach Zielgewicht)
+  function isDouble() {
+    const on = document.querySelector('#seg button.on');
+    if (on) return on.dataset.mode === 'double';
+    return app.classList.contains('double');   // eigenes Zielgewicht: zuletzt gewählte Optik beibehalten
+  }
+
+  function render() {
+    const target = parseFloat($('target').value) || 36;
+    const reached = !brewing && displayW >= target - 0.2 && displayW > 1;
+
+    $('weight').textContent = displayW.toFixed(1);
+    $('flow').textContent = flow.toFixed(1);
+
+    const nowR = performance.now();
+    let appSecs = 0, secs = 0, src = '';
+    if (brewStart) appSecs = ((brewing ? nowR : brewEnd) - brewStart) / 1000;
+    secs = appSecs;
+    if ($('scaleTimer').checked) {
+      src = 'App-Zeit';
+      const running = scaleT != null && nowR - scaleRunAt < 700;
+      const sn0 = scaleNow(nowR);
+      if (brewing && (firstDrop != null || !session) && lastUp > brewStart && nowR - lastUp > 500 && sn0 != null) { secs = scaleStopped && flowEndScaleT != null ? flowEndScaleT : Math.max(sn0 - (nowR - lastUp) / 1000, 0); src = 'Waage-Zeit'; }   // Fluss gestoppt → Zeit hält an
+      else if (running && (brewing || !brewStart)) { secs = scaleT + (nowR - scaleTAt) / 1000; src = 'Waage-Zeit'; }          // Timer an der Waage läuft
+      else if (brewing) { const st = scaleNow(nowR); if (st != null && Math.abs(st - appSecs) <= 3) { secs = st; src = 'Waage-Zeit'; } }
+      else if (shotTimeOverride != null) { secs = shotTimeOverride; src = 'Waage-Zeit'; }
+      else if (scaleT != null && scaleRunAt && nowR - scaleTAt < 1500) { secs = scaleT; src = 'Waage-Zeit'; }   // gestoppt: Endwert halten
+    }
+    if (brewing && session && appSecs < 0) { secs = 0; src = 'Vorlauf ' + Math.ceil(-appSecs) + ' s'; }
+    $('time').textContent = Math.max(secs, 0).toFixed(1);
+    $('timeSrc').textContent = src;
+    const sn = scaleNow(nowR);
+    $('scaleInfo').textContent = 'Waage-Zeit: ' + (scaleT == null ? 'noch nicht empfangen' : `${scaleT.toFixed(1)} s (vor ${((nowR - scaleTAt) / 1000).toFixed(1)} s)`) + ` · App: ${appSecs.toFixed(1)} s`;
+
+    $('bar').style.width = Math.min(displayW / target, 1) * 100 + '%';
+    drawRef(nowR);
+
+    // Tasse füllen (ca. 26 px hoch)
+    const h = Math.min(displayW / target, 1) * 28;
+    const ch = h > 0 ? Math.min(3, h) : 0;
+    ['', 'A', 'B'].forEach(sfx => {
+      $('fill' + sfx).setAttribute('height', h); $('fill' + sfx).setAttribute('y', 241 - h);
+      $('crema' + sfx).setAttribute('height', ch); $('crema' + sfx).setAttribute('y', 241 - h);
+    });
+
+    // Sparkline
+    if (flowHist.length > 1) {
+      const maxF = Math.max(3, ...flowHist);
+      $('spark').setAttribute('points', flowHist.map((f, i) =>
+        (i / (flowHist.length - 1) * 120).toFixed(1) + ',' + (32 - (f / maxF) * 28).toFixed(1)).join(' '));
+    } else $('spark').setAttribute('points', '');
+
+    const dbl = isDouble();
+    app.classList.toggle('double', dbl);
+    const flowingNow = lastFlow > 0 && performance.now() - lastFlow < 700;
+    app.classList.toggle('flowing', flowingNow);
+    if (flowingNow) { const sw = Math.min(7, 3 + streamFlow * 0.9) * (dbl ? 0.75 : 1); document.querySelectorAll('.stream').forEach(el => el.setAttribute('stroke-width', sw.toFixed(1))); }
+    app.classList.toggle('brewing', brewing);
+    $('scene').classList.toggle('brewing', brewing);
+
+    if (!live) { $('eyebrow').textContent = 'Waage'; $('title').textContent = 'Nicht verbunden'; }
+    else if (brewing && session && firstDrop == null) { $('eyebrow').textContent = 'Start'; $('title').textContent = 'Warte auf Tropfen'; }
+    else if (brewing) { $('eyebrow').textContent = 'Bezug'; $('title').textContent = 'Kaffee läuft'; }
+    else if (reached) { $('eyebrow').textContent = 'Fertig'; $('title').textContent = 'Ziel erreicht'; }
+    else { $('eyebrow').textContent = 'Bereit'; $('title').textContent = 'Warte auf Bezug'; }
+    $('btnStart').textContent = session ? '■ Beenden' : '▶ Start';
+    $('btnStart').classList.toggle('running', session);
+  }
+  setInterval(() => {
+    const now = performance.now();
+    // Sendet die Waage nur bei Änderungen, trotzdem Zeitabläufe (Strahl aus, Bezugsende) weiterlaufen lassen
+    if (live && !demoTimer && now - lastEvent > 250 && brewing) onWeight(displayW, true);
+    else if (brewing || app.classList.contains('flowing')) render();
+  }, 100);
+  // Fluss langsam auf 0 abklingen lassen, wenn keine Daten mehr kommen
+  setInterval(() => { if (live && !brewing && flow > 0) { flow = 0; flowHist.push(0); if (flowHist.length > 40) flowHist.shift(); render(); } }, 1000);
+  $('target').addEventListener('input', render);
+
+  // ---- Paket-Parser ----
+  function decodeWeight(b, o) {
+    let v = (b[o + 2] << 16) | (b[o + 1] << 8) | b[o];
+    v = v / ([1, 10, 100, 1000, 10000][b[o + 4]] || 10);
+    if (b[o + 5] & 0x02) v = -v;
+    return v;
+  }
+  // Welche Meldungen schickt die Waage? Zähler je Typ/Event mit letztem Beispiel
+  const pktStats = {};
+  function countPacket(b, i) {
+    const key = b[i + 2] + '/' + b[i + 4];
+    const e = pktStats[key] || (pktStats[key] = { count: 0, hex: '' });
+    e.count++; e.hex = Array.from(b.slice(i, i + 17)).map(x => x.toString(16).padStart(2, '0')).join(' ');
+  }
+  function renderStats() {
+    $('pktStats').textContent = Object.keys(pktStats).length
+      ? 'Typ/Event · Anzahl · Beispiel\n' + Object.entries(pktStats).map(([k, v]) => `${k} · ${v.count}× · ${v.hex}`).join('\n')
+      : 'Noch keine Meldungen empfangen.';
+  }
+  function handlePacket(dv) {
+    const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    for (let i = 0; i + 4 < b.length; i++) if (b[i] === 0xEF && b[i + 1] === 0xDD) countPacket(b, i);
+    log('← ' + Array.from(b).map(x => x.toString(16).padStart(2, '0')).join(' '));
+    for (let i = 0; i + 4 < b.length; i++) {
+      if (b[i] === 0xEF && b[i + 1] === 0xDD && b[i + 2] === 12 && b[i + 4] === 5 && i + 10 < b.length) {
+        // Lunar: Waage-Zeit steckt im Gewichtspaket: [i+11]=7, Minuten i+12, Sekunden i+13, Zehntel i+14
+        if (i + 14 < b.length && b[i + 11] === 7 && b[i + 13] < 60 && b[i + 14] < 10) {
+          const t = b[i + 12] * 60 + b[i + 13] + b[i + 14] / 10;
+          if (t !== scaleT) scaleRunAt = performance.now();   // Zeit ändert sich → Waagen-Timer läuft
+          scaleT = t; scaleTAt = performance.now();
+        }
+        onWeight(decodeWeight(b, i + 5));
+      } else if (b[i] === 0xEF && b[i + 1] === 0xDD && b[i + 2] === 12 && b[i + 4] === 7 && i + 7 < b.length) {
+        const t = b[i + 5] * 60 + b[i + 6] + b[i + 7] / 10;      // Waage-Timer
+        if (t >= 0 && t < 3600) { scaleT = t; scaleTAt = performance.now(); }
+      }
+    }
+  }
+
+  // ---- Verbindung ----
+  // ---- Bluetooth: Browser = Web Bluetooth, iPhone-App = natives Bluetooth (Capacitor) ----
+  const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.BleClient);
+  if (NATIVE) document.documentElement.classList.add('native');
+  const BT = NATIVE ? { requestDevice: o => nativePick(o) } : navigator.bluetooth;
+  const longUuid = u => { u = String(u).toLowerCase(); return u.length === 4 ? `0000${u}-0000-1000-8000-00805f9b34fb` : u.length === 8 ? `${u}-0000-1000-8000-00805f9b34fb` : u; };
+  const toDV = d => d instanceof DataView ? d : new DataView(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d);
+  let bleReady = false;
+  function nativePick(opts) {                                     // eigene Geräte-Auswahl: scannt und zeigt passende Geräte
+    const B = window.BleClient, prefixes = (opts.filters || []).map(f => (f.namePrefix || '').toLowerCase());
+    return new Promise(async (resolve, reject) => {
+      let done = false; const found = new Map();
+      const body = openSheet('Gerät auswählen');
+      body.innerHTML = '<p class="muted" id="pickInfo" style="margin:0 0 10px">Suche … Gerät einschalten und in die Nähe halten.</p><div id="pickList"></div>';
+      const finish = async (dev, err) => { if (done) return; done = true; clearInterval(watch); try { await B.stopLEScan(); } catch {} closeSheet(); err ? reject(err) : resolve(dev); };
+      const watch = setInterval(() => { if (sheet.hidden) finish(null, new Error('Abgebrochen')); }, 400);   // Sheet vom Nutzer geschlossen
+      try {
+        if (!bleReady) { await B.initialize({ androidNeverForLocation: true }); bleReady = true; }
+        await B.requestLEScan({ allowDuplicates: false }, r => {
+          const name = r.localName || (r.device && r.device.name) || '';
+          if (!name || !r.device || found.has(r.device.deviceId)) return;
+          if (prefixes.length && !prefixes.some(p => name.toLowerCase().startsWith(p))) return;
+          found.set(r.device.deviceId, r);
+          const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'taste';
+          btn.innerHTML = `<span>📶</span><b>${esc(name)}</b><small>${r.rssi != null ? 'Signal ' + r.rssi + ' dBm' : 'antippen zum Verbinden'}</small>`;
+          btn.onclick = () => finish({ deviceId: r.device.deviceId, name }, null);
+          $('pickList').appendChild(btn); $('pickInfo').textContent = 'Gerät antippen:';
+        });
+      } catch (e) { finish(null, e); return; }
+      setTimeout(() => { if (!done && !found.size) $('pickInfo').textContent = 'Noch nichts gefunden. Ist die Waage an, und ist Bluetooth erlaubt (iPhone-Einstellungen → Kaffee → Bluetooth)?'; }, 9000);
+    }).then(dev => nativeDevice(dev));
+  }
+  function nativeDevice(dev) {                                    // sieht für den Rest der App aus wie ein Web-Bluetooth-Gerät
+    const B = window.BleClient, listeners = []; let connected = false;
+    const fire = () => { if (!connected) return; connected = false; listeners.forEach(f => f()); };
+    const mkSvc = su => ({ getCharacteristic: async cu => {
+      const lis = [];
+      return {
+        startNotifications: async () => { await B.startNotifications(dev.deviceId, su, cu, v => lis.forEach(f => f({ target: { value: v } }))); },
+        addEventListener: (t, f) => { if (t === 'characteristicvaluechanged') lis.push(f); },
+        writeValueWithoutResponse: d => B.writeWithoutResponse(dev.deviceId, su, cu, toDV(d)),
+        writeValue: d => B.write(dev.deviceId, su, cu, toDV(d)),
+      };
+    } });
+    const server = { getPrimaryService: async uuid => {
+      const list = await B.getServices(dev.deviceId);
+      if (!list.some(x => longUuid(x.uuid) === longUuid(uuid))) throw new Error('Dienst nicht gefunden: ' + uuid);
+      return mkSvc(uuid);
+    } };
+    return {
+      name: dev.name, id: dev.deviceId,
+      gatt: {
+        get connected() { return connected; },
+        connect: async () => { await B.connect(dev.deviceId, () => fire(), { timeout: 10000 }); connected = true; return server; },
+        disconnect: async () => { try { await B.disconnect(dev.deviceId); } catch {} fire(); },
+      },
+      addEventListener: (t, f) => { if (t === 'gattserverdisconnected') listeners.push(f); },
+    };
+  }
+  const send = d => !writeChar ? Promise.resolve()
+    : (writeChar.writeValueWithoutResponse ? writeChar.writeValueWithoutResponse(d) : writeChar.writeValue(d));
+
+  async function connect(pre, quiet) {
+    if (!BT) { alert(IS_IOS ? 'Auf dem iPhone/iPad unterstützen Safari und Chrome kein Web Bluetooth. Öffne diese Seite im Browser „Bluefy“ (kostenlos im App Store).' : 'Web Bluetooth wird hier nicht unterstützt. Bitte Chrome oder Edge (Android/Desktop) nutzen.'); return; }
+    try {
+      $('conn').textContent = pre ? 'Verbinde mit ' + (pre.name || 'Waage') + ' …' : 'Suche Waage …';
+      device = pre || await BT.requestDevice({
+        filters: ['LUNAR', 'ACAIA', 'PYXIS', 'PEARL', 'CINCO'].map(namePrefix => ({ namePrefix })),
+        optionalServices: [NEW.service, OLD.service],
+      });
+      device.addEventListener('gattserverdisconnected', onDisconnect);
+      const server = await device.gatt.connect();
+      let proto = NEW, svc;
+      try { svc = await server.getPrimaryService(NEW.service); }
+      catch { proto = OLD; svc = await server.getPrimaryService(OLD.service); }
+      log('Protokoll: ' + (proto === NEW ? 'neu' : 'alt'));
+      const nc = await svc.getCharacteristic(proto.notify);
+      writeChar = proto.write === proto.notify ? nc : await svc.getCharacteristic(proto.write);
+      await nc.startNotifications();
+      nc.addEventListener('characteristicvaluechanged', e => handlePacket(e.target.value));
+      await send(IDENT);
+      await new Promise(r => setTimeout(r, 300));
+      await send(NOTIFY_REQ);
+      hbTimer = setInterval(() => send(HEARTBEAT).catch(() => {}), 3000);
+      if (NATIVE && window.KeepAwake) window.KeepAwake.keepAwake().catch(() => {});
+      live = true; say('Waage verbunden – ich bin bereit! Drück „Start“, sobald du die Maschine aktivierst.', { prio: 2 });
+      $('btnTare').disabled = false;
+      $('btnConnect').textContent = 'Trennen';
+      $('conn').textContent = 'Verbunden mit ' + device.name;
+      try { store.set('lastScale', { id: device.id, name: device.name }); } catch {}
+      manualDisc = false;
+      render();
+    } catch (err) {
+      log('Fehler: ' + err);
+      $('conn').textContent = quiet ? 'Waage nicht erreichbar – ich versuche es weiter …' : 'Verbindung fehlgeschlagen: ' + (err.message || err);
+      try { if (device && device.gatt && device.gatt.connected) device.gatt.disconnect(); } catch {}
+      device = null;
+    }
+  }
+  function onDisconnect() {
+    if (NATIVE && window.KeepAwake) window.KeepAwake.allowSleep().catch(() => {});
+    clearInterval(hbTimer); writeChar = null; device = null; brewing = false; live = !!demoTimer; say('Die Verbindung zur Waage ist weg. Prüf, ob sie an ist, und verbinde neu.', { prio: 2 });
+    $('btnTare').disabled = true;
+    $('btnConnect').textContent = 'Verbinden';
+    $('conn').textContent = 'Verbindung getrennt';
+    render();
+  }
+  let manualDisc = false, autoBusy = false;
+  $('btnConnect').onclick = () => { if (device && device.gatt.connected) { manualDisc = true; device.gatt.disconnect(); } else { manualDisc = false; connect(); } };
+  // ---- Automatisch verbinden: letzte Waage merken und ohne Auswahl wieder verbinden ----
+  async function findKnownDevice() {
+    if (NATIVE) { const l = store.get('lastScale', null); return l && l.id ? nativeDevice({ deviceId: l.id, name: l.name || 'Waage' }) : null; }
+    if (BT && BT.getDevices) {                                        // Chrome/Edge: nur mit aktivierter Funktion (Flag), sonst nicht vorhanden
+      try { const list = await BT.getDevices(), pre = ['lunar', 'acaia', 'pyxis', 'pearl', 'cinco']; return list.find(d => d.name && pre.some(p => d.name.toLowerCase().startsWith(p))) || null; } catch {}
+    }
+    return null;
+  }
+  async function autoConnect() {
+    if (!$('autoConn').checked || device || autoBusy || manualDisc || demoTimer || !BT) return;
+    autoBusy = true;
+    try { const d = await findKnownDevice(); if (d) await connect(d, true); } finally { autoBusy = false; }
+  }
+  $('btnTare').onclick = () => send(TARE);
+
+  // ---- Speicher (localStorage, mit Fallback im Arbeitsspeicher) ----
+  const mem = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return k in mem ? mem[k] : d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { mem[k] = v; } },
+  };
+  const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  let beans = store.get('beans', []);
+  let shots = store.get('shots', []);
+
+  let toastT = null;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000);
+  }
+
+  function renderBeanSel() {
+    const sel = $('beanSel'), cur = store.get('beanCur', '');
+    sel.innerHTML = '<option value="">– Bohne wählen –</option>' + beans.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+    sel.value = beans.some(b => b.id === cur) ? cur : '';
+  }
+  $('beanSel').onchange = () => store.set('beanCur', $('beanSel').value);
+
+  // ---- Bezug speichern ----
+  function saveShot(hadSession) {
+    const buf = recBuf; recBuf = [];
+    const dur = shotTimeOverride != null ? shotTimeOverride : (lastRise - brewStart) / 1000, yieldG = displayW;
+    if (!buf.length || dur < 8 || yieldG < 5) return;      // Rauschen/Tara nicht speichern
+    const pts = []; let lastT = -1;
+    buf.filter(p => p.t >= 0 && p.t <= dur + 0.05).forEach(p => { if (p.t - lastT >= 0.25) { pts.push(p); lastT = p.t; } });
+    const series = pts.map((p, i) => {
+      let j = i; while (j > 0 && p.t - pts[j].t < 1.2) j--;
+      const dt = p.t - pts[j].t;
+      const f = dt > 0.2 ? Math.max((p.w - pts[j].w) / dt, 0) : 0;
+      return [+p.t.toFixed(1), +p.w.toFixed(1), +f.toFixed(2)];
+    });
+    const bean = beans.find(b => b.id === $('beanSel').value);
+    const modeBtn = segBtns.find(b => b.classList.contains('on'));
+    const peak = Math.max(...series.map(p => p[2]));
+    const tFirst = hadSession && firstDrop != null ? Math.max((firstDrop - (sessionAt || brewStart)) / 1000, 0) : null;
+    const prev = [...shots].reverse().find(x => x.beanId === (bean ? bean.id : '') && x.beanId);
+    const an = analyze({ t: dur, yield: yieldG, tFirst, session: !!hadSession, peak, target: parseFloat($('target').value) || 0 }, prev);
+    const gNow = curGrind(), tgt = parseFloat($('target').value) || 0;
+    if (hadSession && bean) {
+      const ga = grindAdvice(bean.id, tgt, gNow != null ? { t: dur, grind: gNow } : null); if (ga) an.tips.push(ga.text);
+      const rt = roastTip(bean); if (rt) an.tips.push(rt);
+    }
+    setCoach(an.level, an.head, an.tips);
+    if (an.perfect && $('fxOn').checked) fireworks(yieldG, dur);
+    mascotShot(an, dur, yieldG);
+    if (demoTimer && !SAVE_DEMO) return;                  // Demo-Bezüge nicht speichern
+    const sid = uid();
+    shots.push({
+      id: sid, ts: Date.now(),
+      beanId: bean ? bean.id : '', beanName: bean ? bean.name : 'Ohne Bohne', dose: bean && bean.dose ? bean.dose : 0,
+      mode: modeBtn ? modeBtn.dataset.mode : 'custom', target: parseFloat($('target').value) || 0,
+      yield: +yieldG.toFixed(1), t: +dur.toFixed(1), avg: +(yieldG / dur).toFixed(2),
+      peak: +peak.toFixed(2), pts: series, tFirst: tFirst == null ? null : +tFirst.toFixed(1), session: !!hadSession, timeSrc: shotTimeSrc, tips: an.tips, level: an.level, perfect: !!an.perfect, grind: gNow, roastAge: bean && bean.roast ? roastAge(bean) : null,
+    });
+    if (shots.length > 300) shots = shots.slice(-300);
+    store.set('shots', shots);
+    toast(`Bezug gespeichert · ${yieldG.toFixed(1)} g in ${dur.toFixed(1)} s`);
+    if (hadSession && $('askRate').checked) setTimeout(() => { if (sheet.hidden) rateShot(sid); }, an.perfect && $('fxOn').checked ? 7000 : 1800);
+  }
+
+  // ---- Waage-Zeit (Experiment) ----
+  function scaleNow(now) {                       // aktuelle Waage-Zeit, nur wenn frisch (<1,5 s alt)
+    if (scaleT == null || now - scaleTAt > 1500) return null;
+    return scaleT + (now - scaleTAt) / 1000;
+  }
+  function scaleCmd(cmd) {
+    if (!$('scaleTimer').checked || demoTimer || !writeChar) return;
+    send(cmd).catch(e => log('Timer-Befehl-Fehler: ' + e));
+  }
+  // Beim Bezugsende die endgültige Zeit festlegen: Waage-Zeit bis zum letzten Anstieg, sofern plausibel
+  function finalizeTime(now, manual) {
+    shotTimeOverride = null; shotTimeSrc = 'app';
+    if (!$('scaleTimer').checked) return;
+    if (scaleStopped && flowEndScaleT != null) { shotTimeOverride = flowEndScaleT; shotTimeSrc = 'scale'; log(`Zeit von der Waage: ${flowEndScaleT.toFixed(1)} s`); return; }
+    const st = scaleNow(now), appDur = (lastRise - brewStart) / 1000;
+    if (st == null) { log('Keine frische Waage-Zeit – App-Zeit verwendet'); return; }
+    const ref = lastUp >= brewStart ? lastUp : lastRise;
+    const d = st - (now - ref) / 1000;
+    if (manual && d > 0 && now - scaleRunAt < 3000) { shotTimeOverride = d; shotTimeSrc = 'scale'; log(`Zeit von der Waage (Timer an der Waage): ${d.toFixed(1)} s`); return; }
+    if (d > 0 && Math.abs(d - appDur) <= 3) { shotTimeOverride = d; shotTimeSrc = 'scale'; log(`Zeit von der Waage: ${d.toFixed(1)} s (App: ${appDur.toFixed(1)} s)`); }
+    else log(`Waage-Zeit ${d.toFixed(1)} s weicht von App-Zeit ${appDur.toFixed(1)} s ab – App-Zeit verwendet`);
+  }
+  $('scaleTimer').checked = !!store.get('scaleTimer', false);
+  $('scaleTimer').addEventListener('change', () => { store.set('scaleTimer', $('scaleTimer').checked); render(); });
+
+  // ---- Timer-Test: Reset -> Start -> 4 s -> Stopp, danach Vergleich der Meldungen ----
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function timerTest() {
+    const out = $('timerTestResult');
+    if (!writeChar) { out.textContent = 'Erst die Waage verbinden.'; return; }
+    const before = {}; Object.entries(pktStats).forEach(([k, v]) => { before[k] = v.count; });
+    const t0 = scaleT;
+    out.textContent = 'Test läuft … (Reset, Start, 4 s, Stopp)';
+    try {
+      await send(TIMER_RESET); await sleep(400); await send(TIMER_START);
+      await sleep(4000); await send(TIMER_STOP); await sleep(800);
+    } catch (e) { out.textContent = 'Befehl fehlgeschlagen: ' + e; return; }
+    const delta = Object.entries(pktStats).map(([k, v]) => [k, v.count - (before[k] || 0), v.hex]).filter(x => x[1] > 0);
+    out.textContent = 'Während des Tests empfangen: ' + (delta.map(([k, n, h]) => `${k} (${n}×, ${h})`).join(' | ') || 'nichts') +
+      ' → Waage-Zeit ' + (scaleT !== t0 ? 'wurde empfangen: ' + scaleT.toFixed(1) + ' s' : 'NICHT empfangen') + '. Läuft der Timer am Display der Waage?';
+    renderStats();
+  }
+  $('btnTimerTest').onclick = timerTest;
+  $('btnCopyLog').onclick = async () => {
+    try { await navigator.clipboard.writeText($('pktStats').textContent + '\n\n' + $('log').textContent); toast('Log kopiert'); }
+    catch { toast('Kopieren nicht möglich – Text im Log markieren'); }
+  };
+  setInterval(() => { if (document.querySelector('details').open) renderStats(); }, 700);
+
+  // ---- Empfehlungen (live und nach dem Bezug) ----
+  let coachKey = '';
+  function setCoach(level, head, tips) {
+    tips = tips || [];
+    const key = level + '|' + head + '|' + tips.join('|');
+    if (key === coachKey) return; coachKey = key;
+    const el = $('coach'); el.dataset.level = level;
+    $('coachHead').textContent = head;
+    $('coachList').innerHTML = tips.map(t => '<li>' + esc(t) + '</li>').join('');
+  }
+  function timeWin() {
+    const man = [parseFloat($('tMin').value) || 25, parseFloat($('tMax').value) || 30];
+    if (!$('learnWin').checked) return man;
+    const lw = learnedWin($('beanSel').value, parseFloat($('target').value) || 0);
+    return lw ? [lw.lo, lw.hi] : man;
+  }
+
+  // Umschalten zwischen "passt/zu schnell/zu langsam" erst, wenn der neue Zustand ~1,6 s stabil ist
+  let liveCand = '', liveCnt = 0;
+  function liveCoach(level, head, tips) {
+    const shown = $('coach').dataset.level, sw = ['ok', 'fast', 'slow'];
+    if (sw.includes(shown) && sw.includes(level) && level !== shown) {
+      if (liveCand === level) liveCnt++; else { liveCand = level; liveCnt = 1; }
+      if (liveCnt < 4) return;
+    }
+    liveCand = ''; liveCnt = 0;
+    setCoach(level, head, tips); mascotCoach(level, head, tips);
+  }
+
+  // Live: Prognose der Gesamtzeit aus dem aktuellen Durchfluss
+  function coachLive(now) {
+    if (now - coachAt < 400) return; coachAt = now;
+    const t = (now - brewStart) / 1000, target = parseFloat($('target').value) || 36, [tMin, tMax] = timeWin();
+    if (firstDrop == null) {
+      const ts = (now - sessionAt) / 1000;
+      if (ts > 12 + preOff / 1000) setCoach('warn', `Noch kein Tropfen nach ${ts.toFixed(0)} s`, ['Mahlgrad evtl. zu fein. Bei ca. 20 s abbrechen und gröber mahlen.']);
+      else setCoach('info', 'Warte auf ersten Tropfen …');
+      return;
+    }
+    if (!droppedSaid) { droppedSaid = true; say(`Der erste Tropfen kam nach ${((firstDrop - sessionAt) / 1000).toFixed(0)} s.`, { prio: 1 }); }
+    const tf = Math.max((firstDrop - brewStart) / 1000, 0);
+    if (t < 5) { setCoach('info', 'Bezug läuft – Prognose ab 5 s …'); return; }
+    const old = recBuf.find(p => p.t >= t - 4);
+    if (!old || displayW < 3) { setCoach('info', 'Bezug läuft – Auswertung folgt …'); return; }
+    const dt = t - old.t, f = dt > 1.5 ? (displayW - old.w) / dt : 0;
+    if (f < 0.2) { setCoach('info', 'Bezug läuft …'); return; }
+    const rem = Math.max(target - displayW, 0), proj = t + rem / f, rng = `Soll ${tMin}–${tMax} s`;
+    // Druck-Empfehlung: Durchfluss ist ungefähr proportional zum Druck (Näherung). Ziel = Mitte des Soll-Fensters
+    const tMid = (tMin + tMax) / 2, P = parseFloat($('pressBar').value) || 0;
+    let press = '';
+    if (rem > 1 && tMid - t > 3) {
+      const k = Math.min(Math.max((rem / (tMid - t)) / f, 0.4), 1.6), pc = Math.round(Math.abs(1 - k) * 100);
+      if (k < 0.92) press = `Druck senken um ca. ${pc} %` + (P ? ` (${P} → ${(P * k).toFixed(1)} bar)` : '') + (P && P * k < 4 ? ' – das wäre sehr niedrig, besser auch gröber mahlen' : '') + '.';
+      else if (k > 1.08) press = `Druck erhöhen um ca. ${pc} %` + (P ? ` (${P} → ${Math.min(P * k, 12).toFixed(1)} bar)` : '') + '.';
+      else press = 'Druck beibehalten.';
+    }
+    const shown = $('coach').dataset.level;    // Hysterese: zurück nach "passt" erst innerhalb des Soll-Bereichs
+    const lowCut = shown === 'fast' ? tMin : tMin - 2, highCut = shown === 'slow' ? tMax : tMax + 2;
+    const pt = press ? [press] : [];
+    if (proj < lowCut) liveCoach('fast', `⚡ Zu schnell – Prognose ${proj.toFixed(0)} s`, [rng, ...pt, 'Nächstes Mal feiner mahlen.']);
+    else if (proj > highCut) liveCoach('slow', `🐢 Zu langsam – Prognose ${proj.toFixed(0)} s`, [rng, ...pt, 'Nächstes Mal gröber mahlen.']);
+    else liveCoach('ok', `✓ Tempo passt – Prognose ${proj.toFixed(0)} s`, [rng, ...(proj >= tMin && proj <= tMax ? ['Druck beibehalten.'] : pt)]);
+  }
+
+  // Nach dem Bezug: Auswertung mit konkreten Tipps
+  function analyze(x, prev) {
+    const [tMin, tMax] = timeWin(), tips = []; let kind = 'ok', extra = 0;
+    const T = x.session ? x.t : x.t + 5;       // ohne Start-Button Vorlauf (Pumpe/Vorbrühung) grob schätzen
+    if (T < tMin) { kind = 'fast'; tips.push(`Zu schnell: ${x.t.toFixed(0)} s statt ${tMin}–${tMax} s. Feiner mahlen (1–2 Stufen) oder Einwaage leicht erhöhen.`); }
+    else if (T > tMax) { kind = 'slow'; tips.push(`Zu langsam: ${x.t.toFixed(0)} s statt ${tMin}–${tMax} s. Gröber mahlen (1–2 Stufen) oder Einwaage leicht senken.`); }
+    else tips.push(`Zeit im Zielbereich (${x.t.toFixed(0)} s).`);
+    if (!x.session) tips.push('Ohne Start-Button ist die Zeit nur geschätzt – für genauere Empfehlungen Start drücken.');
+    if (x.session && x.tFirst != null) {
+      if (x.tFirst > 10) { extra++; tips.push(`Erster Tropfen erst nach ${x.tFirst.toFixed(0)} s – Mahlgrad evtl. zu fein oder Vorbrühphase sehr lang.`); }
+      else if (x.tFirst < 3) { extra++; tips.push(`Erster Tropfen schon nach ${x.tFirst.toFixed(0)} s – Puck evtl. zu locker oder zu grob gemahlen.`); }
+    }
+    const diff = x.yield - x.target;
+    if (x.target && Math.abs(diff) > 1.5) { extra++; tips.push(diff > 0 ? `${diff.toFixed(1)} g über Ziel – früher stoppen (Auto-Stopp lernt die Latenz).` : `${(-diff).toFixed(1)} g unter Ziel – etwas später stoppen.`); }
+    const mt = x.session && x.tFirst != null ? x.t - x.tFirst : x.t, m = mt > 3 ? x.yield / mt : 0;
+    if (m > 0 && x.peak / m > 2.2) { extra++; tips.push(`Starke Flow-Spitzen (${x.peak.toFixed(1)} g/s bei Ø ${m.toFixed(1)} g/s) – mögliches Channeling: Puck gleichmäßiger verteilen.`); }
+    if (prev) { const d = x.t - prev.t; tips.push(`Letzter Shot dieser Bohne: ${prev.t} s, ${prev.yield} g (${d >= 0 ? '+' : ''}${d.toFixed(0)} s).`); }
+    const perfect = !!x.session && kind === 'ok' && !extra && Math.abs(diff) <= 1.0 && T >= tMin && T <= tMax;
+    if (perfect) tips.unshift('Zeit, Menge und Durchfluss im Idealbereich – genau so weitermachen!');
+    let level = kind, head = kind === 'fast' ? '⚡ Zu schnell' : kind === 'slow' ? '🐢 Zu langsam' : '✓ Tempo passt';
+    if (kind === 'ok' && extra) { level = 'warn'; head = '✓ Tempo passt – aber beachten:'; }
+    if (perfect) { level = 'ok'; head = '🎆 Perfekter Shot!'; }
+    return { level, head, tips, perfect };
+  }
+
+  // ---- Start / Beenden ----
+  function startSession() {
+    if (session) {                              // manuell beenden
+      session = false; brewing = false; brewEnd = lastRise;
+      if (firstDrop == null) { recBuf = []; setCoach('idle', 'Abgebrochen', []); }
+      else { finalizeTime(performance.now()); saveShot(true); }
+      clearTimeout(timerStartId); if (!scaleStopped) scaleCmd(TIMER_STOP);
+      firstDrop = null; render(); return;
+    }
+    if (!live) { $('conn').textContent = 'Erst die Waage verbinden.'; return; }
+    unlockAudio();
+    const now = performance.now();
+    if (demoTimer) demoStep = 0;
+    else if ($('tareStart').checked) { send(TARE).catch(() => {}); tareGuard = now + 1000; displayW = 0; }
+    samples.length = 0; flowHist.length = 0; flow = 0; lastFlow = 0;
+    shotTimeOverride = null; shotTimeSrc = 'app';
+    if ($('scaleTimer').checked && !demoTimer) { scaleCmd(TIMER_RESET); clearTimeout(timerStartId); timerStartId = setTimeout(() => scaleCmd(TIMER_START), 200 + preOff); }
+    preOff = ((parseFloat($('preInf').value) || 0) + (parseFloat($('preWait').value) || 0)) * 1000;
+    sessionAt = now; scaleStopped = false; flowEndScaleT = null; lastCurve = []; refAt = 0;
+    session = true; firstDrop = null; brewing = true; brewStart = now + preOff; brewEnd = 0; lastRise = now;
+    stopSent = false; stopInfo = null; warned = false; recBuf = [{ t: -preOff / 1000, w: 0 }];
+    setCoach('info', 'Warte auf ersten Tropfen …');
+    droppedSaid = false;
+    say(preOff > 0 ? `Los geht’s! Der Vorlauf dauert ${Math.round(preOff / 1000)} s – danach zählt die Zeit.` : 'Los geht’s! Ich warte auf den ersten Tropfen.', { prio: 2 });
+    render();
+  }
+  $('btnStart').onclick = startSession;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && sheet.hidden) { e.preventDefault(); startSession(); }
+  });
+
+
+  // ---- Audio-Start: Geräusch (Mikrofon-Pegel) oder Sprache ("Start") ----
+  let audioCtx = null, audioStream = null, audioTick = null, recog = null, audioOn = false, audioBase = 0.004, audioCool = 0, audioHigh = 0;
+  const audioSens = () => parseFloat($('audioSens').value) || 3.5;
+  function audioTrigger(why) {
+    const now = performance.now();
+    if (now < audioCool || session || brewing || !live) return;
+    if (now < mascot.speakUntil || ('speechSynthesis' in window && speechSynthesis.speaking)) return;   // eigene Stimme nicht als Start werten
+    audioCool = now + 8000;
+    $('audioStatus').textContent = 'Start ausgelöst (' + why + ')';
+    toast('Start per ' + why);
+    startSession();
+  }
+  async function stopAudio() {
+    audioOn = false;
+    if (audioTick) { clearInterval(audioTick); audioTick = null; }
+    if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+    if (recog) { const r = recog; recog = null; try { r.onend = null; r.stop(); } catch (e) {} }
+    $('audioBar').style.width = '0';
+  }
+  async function startAudio() {
+    await stopAudio();
+    const mode = $('audioMode').value;
+    $('audioSensRow').style.display = mode === 'sound' ? '' : 'none';
+    $('audioMeter').firstElementChild.style.display = mode === 'sound' ? '' : 'none';
+    if (mode === 'off') { $('audioStatus').textContent = 'Audio-Start aus.'; return; }
+    if (mode === 'sound') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('audioStatus').textContent = 'Mikrofon hier nicht verfügbar (HTTPS nötig).'; return; }
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      } catch (e) { $('audioStatus').textContent = 'Mikrofon nicht erlaubt: ' + (e.name || e); return; }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      try { await audioCtx.resume(); } catch (e) {}
+      const an = audioCtx.createAnalyser(); an.fftSize = 1024;
+      const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;   // Raumdröhnen/Brummen ausblenden, Klick und Pumpe bleiben
+      audioCtx.createMediaStreamSource(audioStream).connect(hp); hp.connect(an);
+      const buf = new Float32Array(an.fftSize);
+      audioOn = true; audioBase = 0.0005; audioHigh = 0;
+      audioTick = setInterval(() => {
+        an.getFloatTimeDomainData(buf);
+        let sum = 0; for (let k = 0; k < buf.length; k++) sum += buf[k] * buf[k];
+        const rms = Math.sqrt(sum / buf.length);
+        const thr = Math.max(audioBase * audioSens() * 2, 0.004);
+        const above = rms > thr;
+        if (!above) audioBase = audioBase * 0.99 + rms * 0.01;   // Grundpegel langsam nachführen
+        audioHigh = above ? audioHigh + 1 : 0;
+        $('audioBar').style.width = Math.min(rms / (thr * 2), 1) * 100 + '%';
+        $('audioThr').style.left = '50%';
+        if (audioHigh >= 3) { audioHigh = 0; audioTrigger('Geräusch'); }
+        else if (performance.now() >= audioCool) $('audioStatus').textContent = `Höre zu … Pegel ${(rms * 100).toFixed(1)} · Schwelle ${(thr * 100).toFixed(1)}`;
+      }, 15);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { $('audioStatus').textContent = 'Sprachbefehl wird von diesem Browser nicht unterstützt (Chrome/Edge nötig).'; return; }
+    audioOn = true;
+    const run = () => {
+      if (!audioOn) return;
+      const r = new SR(); recog = r;
+      r.lang = 'de-AT'; r.continuous = true; r.interimResults = true;
+      r.onresult = ev => {
+        for (let k = ev.resultIndex; k < ev.results.length; k++) {
+          const txt = ev.results[k][0].transcript.toLowerCase();
+          if (/\b(start|starte|starten|los)\b/.test(txt)) { audioTrigger('Sprache'); try { r.abort(); } catch (e) {} return; }
+        }
+      };
+      r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { audioOn = false; $('audioStatus').textContent = 'Mikrofon nicht erlaubt.'; } };
+      r.onend = () => { if (audioOn) setTimeout(run, 300); };
+      try { r.start(); $('audioStatus').textContent = 'Höre zu … sag „Start“ oder „Los“.'; } catch (e) { setTimeout(run, 1000); }
+    };
+    run();
+  }
+  $('audioMode').value = store.get('audioMode', 'off');
+  $('audioSens').value = store.get('audioSens', 3.5);
+  const showSens = () => { $('audioSensVal').textContent = audioSens() <= 2.5 ? 'sehr empfindlich' : audioSens() >= 6 ? 'unempfindlich' : 'mittel'; };
+  showSens();
+  $('audioMode').addEventListener('change', () => { store.set('audioMode', $('audioMode').value); startAudio(); });
+  $('audioSens').addEventListener('input', () => { store.set('audioSens', audioSens()); showSens(); });
+  if ($('audioMode').value === 'off') { $('audioSensRow').style.display = 'none'; $('audioMeter').firstElementChild.style.display = 'none'; }
+  else document.addEventListener('pointerdown', () => { if (!audioOn) startAudio(); }, { once: true });   // Mikrofon braucht eine Nutzer-Geste
+
+  ['preInf', 'preWait', 'pressBar'].forEach(id => { $(id).value = store.get(id, $(id).value); $(id).addEventListener('change', () => store.set(id, $(id).value)); });
+
+
+  // ---- Feuerwerk bei perfektem Shot ----
+  let fxRun = null;
+  function fxSound() {
+    try {
+      unlockAudio(); if (!actx) return;
+      const t0 = actx.currentTime + 0.02;
+      [523, 659, 784, 1047].forEach((f, i) => {            // kleine Fanfare
+        const o = actx.createOscillator(), g = actx.createGain(), t = t0 + i * 0.14;
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.4);
+      });
+      for (let i = 0; i < 7; i++) {                         // Knaller
+        const t = t0 + 0.5 + i * 0.5 + Math.random() * 0.2, len = actx.sampleRate * 0.25, b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0);
+        for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
+        const n = actx.createBufferSource(), g = actx.createGain(); n.buffer = b; g.gain.value = 0.25;
+        n.connect(g).connect(actx.destination); n.start(t);
+      }
+    } catch {}
+  }
+  function fireworks(yieldG, dur) {
+    if (fxRun) return;
+    const cv = document.createElement('canvas'); cv.id = 'fxCanvas'; document.body.appendChild(cv);
+    const ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const fit = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    fit();
+    const box = document.createElement('div'); box.className = 'perfect';
+    box.innerHTML = `<b>🎆 Perfekter Shot! 🎆</b><span>${yieldG.toFixed(1)} g in ${dur.toFixed(1)} s – Zeit, Menge und Fluss stimmen genau.</span>`;
+    document.body.appendChild(box); requestAnimationFrame(() => box.classList.add('show'));
+    if (window.__cheer) window.__cheer();
+    fxSound(); try { if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]); } catch {}
+    const rockets = [], sparks = [], cols = ['#ffd23f', '#ff6b6b', '#4ecdc4', '#ff9f1c', '#c77dff', '#7bd389', '#ffffff'];
+    const t0 = performance.now(), DUR = 6500; let nextLaunch = 0;
+    const burst = (x, y) => {
+      const c = cols[Math.random() * cols.length | 0], c2 = cols[Math.random() * cols.length | 0], n = 56 + (Math.random() * 30 | 0);
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI * 2 * i / n, v = 1.5 + Math.random() * 3.2;
+        sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, col: i % 3 ? c : c2 });
+      }
+    };
+    const end = () => { fxRun = null; cv.remove(); box.classList.remove('show'); setTimeout(() => box.remove(), 500); };
+    const dismiss = () => { if (fxRun) { cancelAnimationFrame(fxRun); end(); } };
+    box.addEventListener('click', dismiss); box.style.pointerEvents = 'auto';
+    const frame = now => {
+      const el = now - t0, W = innerWidth, H = innerHeight;
+      if (el > DUR && !rockets.length && !sparks.length) { end(); return; }
+      if (el < DUR - 1200 && el >= nextLaunch) {
+        nextLaunch = el + 250 + Math.random() * 450;
+        rockets.push({ x: W * (0.12 + Math.random() * 0.76), y: H, vy: -(H * (0.011 + Math.random() * 0.005)), top: H * (0.12 + Math.random() * 0.35) });
+      }
+      ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.y += r.vy; r.vy *= 0.985;
+        ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(r.x, r.y, 2.5, 0, 7); ctx.fill();
+        if (r.y <= r.top || Math.abs(r.vy) < 1.5) { burst(r.x, r.y); rockets.splice(i, 1); }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.045; p.vx *= 0.985; p.life -= 0.012;
+        if (p.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(p.life, 0); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2 * p.life + 0.6, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      fxRun = requestAnimationFrame(frame);
+    };
+    fxRun = requestAnimationFrame(frame);
+    addEventListener('resize', fit);
+    setTimeout(() => box.classList.remove('show'), DUR - 600);
+  }
+
+  // ---- Sheet (Overlay) ----
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet-back'; sheet.hidden = true;
+  sheet.innerHTML = '<div class="sheet"><div class="sheet-head"><h2></h2><button class="mini" id="sheetClose">Schließen</button></div><div id="sheetBody"></div></div>';
+  document.body.appendChild(sheet);
+  const closeSheet = () => { sheet.hidden = true; };
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+  $('sheetClose').onclick = closeSheet;
+  function openSheet(title) { sheet.querySelector('h2').textContent = title; sheet.hidden = false; return $('sheetBody'); }
+
+
+  // ---- Geschmacks-Bewertung & gelernter Zeitbereich je Bohne ----
+  // taste: -2 sehr sauer … 0 ausgewogen … +2 sehr bitter
+  const TASTES = [
+    [-2, '😖', 'Sehr sauer', 'unterextrahiert – länger'],
+    [-1, '🙁', 'Leicht sauer', 'etwas länger'],
+    [0, '😊', 'Ausgewogen', 'passt'],
+    [1, '🙁', 'Leicht bitter', 'etwas kürzer'],
+    [2, '😖', 'Sehr bitter', 'überextrahiert – kürzer'],
+  ];
+  const tasteName = v => (TASTES.find(x => x[0] === v) || [0, '', ''])[2];
+  function learnedWin(beanId, target) {
+    if (!beanId) return null;
+    const pts = shots.filter(x => x.beanId === beanId && x.session && typeof x.taste === 'number' && x.t > 8 && (!target || !x.target || Math.abs(x.target - target) < 1.5))
+      .sort((a, b) => b.ts - a.ts).slice(0, 8);
+    if (!pts.length) return null;
+    const n = pts.length;
+    const heur = pts.reduce((a, x) => a + x.t * (1 - 0.1 * x.taste), 0) / n;        // je Stufe ca. 10 % kürzer/länger
+    let tStar = heur;
+    const mt = pts.reduce((a, x) => a + x.t, 0) / n, ms = pts.reduce((a, x) => a + x.taste, 0) / n;
+    const sxx = pts.reduce((a, x) => a + (x.t - mt) ** 2, 0), sxy = pts.reduce((a, x) => a + (x.t - mt) * (x.taste - ms), 0);
+    if (n >= 3 && sxx > 4 && sxy / sxx > 0.03) {                                     // genug Streuung: Regression Geschmack ~ Zeit
+      const reg = mt - ms / (sxy / sxx), w = Math.min((n - 2) / 4, 0.8);
+      tStar = w * Math.min(Math.max(reg, mt * 0.6), mt * 1.6) + (1 - w) * heur;
+    }
+    const half = Math.max(1.5, tStar * 0.06);
+    return { lo: Math.round(tStar - half), hi: Math.round(tStar + half), n, center: tStar };
+  }
+  function updateBeanWin() {
+    const id = $('beanSel').value, bean = beans.find(b => b.id === id), el = $('beanWinInfo');
+    if (id !== grindBean) { grindBean = id; $('grind').value = id ? store.get('grind_' + id, '') : ''; }
+    $('roastInfo').textContent = bean && bean.roast ? `Röstung vor ${roastAge(bean)} T.` : '';
+    if (!bean) { el.textContent = ''; return; }
+    const lw = learnedWin(id, parseFloat($('target').value) || 0), ga = (() => { const g = curGrind(); return g != null ? grindAdvice(id, parseFloat($('target').value) || 0, null) : null; })();
+    el.textContent = (ga ? '⚙️ ' + ga.text + '  ' : '') + (lw ? `🎯 Gelernter Bereich für ${bean.name}: ${lw.lo}–${lw.hi} s (aus ${lw.n} Bewertung${lw.n > 1 ? 'en' : ''})${$('learnWin').checked ? '' : ' – nicht aktiv'}`
+                        : 'Bewerte Bezüge (sauer/bitter), dann lernt die App den optimalen Bereich dieser Bohne.');
+  }
+  function rateShot(id, fromHistory) {
+    const sh = shots.find(x => x.id === id); if (!sh) return;
+    const body = openSheet('Wie schmeckt der Kaffee?');
+    body.innerHTML = `<p class="muted" style="margin:0 0 10px">${esc(sh.beanName)} · ${sh.yield} g in ${sh.t} s</p>` +
+      TASTES.map(([v, em, name, hint]) => `<button class="taste" data-v="${v}" type="button"><span>${em}</span><b>${name}</b><small>${hint}</small></button>`).join('') +
+      `<div class="form"><button id="rateSkip" type="button">${sh.taste != null ? 'Bewertung entfernen' : 'Später / überspringen'}</button></div>`;
+    body.querySelectorAll('.taste').forEach(b => b.onclick = () => {
+      sh.taste = parseInt(b.dataset.v, 10); store.set('shots', shots); closeSheet();
+      const lw = learnedWin(sh.beanId, sh.target); updateBeanWin();
+      toast(lw ? `Gelernt: ${sh.beanName} ca. ${lw.lo}–${lw.hi} s` : 'Bewertung gespeichert');
+      if (fromHistory) showHistory();
+    });
+    $('rateSkip').onclick = () => { if (sh.taste != null) { delete sh.taste; store.set('shots', shots); updateBeanWin(); } closeSheet(); if (fromHistory) showHistory(); };
+  }
+  $('beanSel').addEventListener('change', updateBeanWin); $('learnWin').addEventListener('change', () => { store.set('learnWin', $('learnWin').checked); updateBeanWin(); });
+  $('askRate').addEventListener('change', () => store.set('askRate', $('askRate').checked));
+  $('learnWin').checked = !!store.get('learnWin', true); $('askRate').checked = !!store.get('askRate', true);
+  setInterval(updateBeanWin, 1500);
+
+
+  // ---- Mahlgrad-Tagebuch, Röstalter ----
+  const numG = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+  const fmtN = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+  const curGrind = () => numG($('grind').value);
+  function roastAge(b) { return b && b.roast ? Math.max(0, Math.floor((Date.now() - new Date(b.roast + 'T12:00').getTime()) / 864e5)) : null; }
+  function roastTip(b) {
+    const a = roastAge(b); if (a == null) return '';
+    if (a < 5) return `Frisch geröstet (${a} Tage): viel CO₂, der Bezug läuft oft unruhiger und schneller – wenn möglich ein paar Tage ruhen lassen.`;
+    if (a > 42) return `Röstung ${a} Tage her: Aroma und Crema lassen nach, der Bezug läuft oft schneller – ggf. etwas feiner mahlen.`;
+    return '';
+  }
+  function grindAdvice(beanId, target, cur) {
+    if (!beanId) return null;
+    const dir = $('grindDir').value === 'finer' ? -1 : 1;            // dir = 1: höhere Zahl = gröber
+    const pts = shots.filter(x => x.beanId === beanId && x.session && typeof x.grind === 'number' && x.t > 8 && (!target || !x.target || Math.abs(x.target - target) < 1.5)).sort((a, b) => b.ts - a.ts);
+    const latest = cur && cur.grind != null ? cur : (pts[0] ? { t: pts[0].t, grind: pts[0].grind } : null);
+    if (!latest) return null;
+    let b = -0.08 * dir;                                              // Standard: eine Stufe ≈ 8 % Zeit
+    const reg = pts.slice(0, 10).map(x => ({ t: x.t, grind: x.grind })); if (cur && cur.grind != null) reg.unshift(cur);
+    if (reg.length >= 3) {                                            // aus deinen Daten lernen: ln(Zeit) ~ Mahlgrad
+      const ml = reg.reduce((a, x) => a + Math.log(x.t), 0) / reg.length, mg = reg.reduce((a, x) => a + x.grind, 0) / reg.length;
+      const sxx = reg.reduce((a, x) => a + (x.grind - mg) ** 2, 0), sxy = reg.reduce((a, x) => a + (x.grind - mg) * (Math.log(x.t) - ml), 0);
+      if (sxx > 0.5) { const bb = sxy / sxx; if (bb * dir < -0.02) b = Math.max(-0.3, Math.min(0.3, bb)); }
+    }
+    const [lo, hi] = timeWin(), center = (lo + hi) / 2;
+    const d = Math.log(center / latest.t) / b, to = Math.round((latest.grind + d) * 2) / 2;
+    if (Math.abs(d) < 0.35 || to === latest.grind) return { from: latest.grind, to: latest.grind, text: `Mahlgrad ${fmtN(latest.grind)} beibehalten.` };
+    const coarser = (to > latest.grind) === (dir > 0);
+    return { from: latest.grind, to, text: `Mahlgrad-Tipp: ${fmtN(latest.grind)} → ${fmtN(to)} (${coarser ? 'gröber' : 'feiner'}), damit die Zeit von ${Math.round(latest.t)} s Richtung ${Math.round(center)} s geht.` };
+  }
+  $('grind').addEventListener('change', () => { const id = $('beanSel').value; if (id) store.set('grind_' + id, $('grind').value); updateBeanWin(); });
+  $('grindDir').value = store.get('grindDir', 'coarser'); $('grindDir').addEventListener('change', () => { store.set('grindDir', $('grindDir').value); updateBeanWin(); });
+
+  // ---- Referenz-Kurve (Geister-Kurve des besten Shots) ----
+  function refShot() {
+    const id = $('beanSel').value, target = parseFloat($('target').value) || 0; if (!id) return null;
+    const c = shots.filter(x => x.beanId === id && x.session && x.pts && x.pts.length > 3 && (!target || !x.target || Math.abs(x.target - target) < 1.5));
+    if (!c.length) return null;
+    const [lo, hi] = timeWin(), mid = (lo + hi) / 2, rank = x => x.taste === 0 ? 0 : x.perfect ? 1 : 2;
+    return c.sort((a, b) => rank(a) - rank(b) || Math.abs(a.t - mid) - Math.abs(b.t - mid) || b.ts - a.ts)[0];
+  }
+  function drawRef(now) {
+    const card = $('refCard');
+    if (now - refAt < 250) return; refAt = now;
+    const ref = (session || lastCurve.length) ? refShot() : null;
+    if (!ref) { card.hidden = true; return; }
+    if (session) lastCurve = recBuf.filter(p => p.t >= 0);
+    const cur = lastCurve, [lo, hi] = timeWin(), curT = cur.length ? cur[cur.length - 1].t : 0, target = parseFloat($('target').value) || ref.yield;
+    const maxT = Math.max(ref.t, hi, curT) + 1, maxW = Math.max(target, ref.yield) * 1.05;
+    const X = t => 26 + t / maxT * 288, Y = w => 108 - w / maxW * 98, line = (a, col, wd, dash) => a.length < 2 ? '' : `<polyline fill="none" stroke="${col}" stroke-width="${wd}" ${dash ? 'stroke-dasharray="5 4"' : ''} stroke-linecap="round" stroke-linejoin="round" points="${a.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`;
+    $('refSvg').innerHTML = `<line x1="26" y1="108" x2="314" y2="108" stroke="#cdb892"/><line x1="26" y1="${Y(target).toFixed(1)}" x2="314" y2="${Y(target).toFixed(1)}" stroke="#2fae6a" stroke-dasharray="2 4"/>
+      <rect x="${X(lo).toFixed(1)}" y="10" width="${(X(hi) - X(lo)).toFixed(1)}" height="98" fill="#2fae6a" opacity=".12"/>
+      <text x="2" y="${(Y(target) + 3).toFixed(1)}" font-size="9" fill="#2fae6a">${Math.round(target)}g</text>
+      ${line(ref.pts, '#a98a6c', 2, true)}${line(cur.map(p => [p.t, p.w]), '#e8603c', 3, false)}
+      <text x="314" y="119" font-size="9" fill="#a98a6c" text-anchor="end">${Math.round(maxT)} s</text>`;
+    $('refTitle').textContent = `Referenz (gestrichelt): ${fmtDate(ref.ts)} · ${ref.t} s${ref.taste === 0 ? ' · ausgewogen' : ref.perfect ? ' · ⭐ perfekt' : ''}`;
+    if (cur.length > 3) {
+      let rw = 0; for (let i = 1; i < ref.pts.length; i++) if (ref.pts[i][0] >= curT) { const a = ref.pts[i - 1], b = ref.pts[i], f = (curT - a[0]) / Math.max(b[0] - a[0], 0.01); rw = a[1] + (b[1] - a[1]) * f; break; } else rw = ref.pts[i][1];
+      const d = cur[cur.length - 1].w - rw;
+      $('refDelta').textContent = Math.abs(d) < 0.5 ? `Gleichauf mit der Referenz bei ${curT.toFixed(0)} s.` : `${d > 0 ? '+' : ''}${d.toFixed(1)} g ${d > 0 ? 'vor' : 'hinter'} der Referenz bei ${curT.toFixed(0)} s.`;
+    } else $('refDelta').textContent = '';
+    card.hidden = false;
+  }
+
+  // ---- Statistik ----
+  function showStats() {
+    const body = openSheet('Statistik');
+    const all = shots.filter(x => x.session).sort((a, b) => a.ts - b.ts);
+    if (!all.length) { body.innerHTML = '<p class="muted">Noch keine Bezüge mit Start-Taste. Die Statistik füllt sich automatisch.</p>'; return; }
+    const week = 7 * 864e5, now = Date.now(), perf = all.filter(x => x.perfect);
+    let cur = 0, best = 0, run = 0; all.forEach(x => { run = x.perfect ? run + 1 : 0; best = Math.max(best, run); }); cur = run;
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, rated = all.filter(x => typeof x.taste === 'number');
+    const weeks = Array.from({ length: 8 }, (_, i) => all.filter(x => now - x.ts >= i * week && now - x.ts < (i + 1) * week).length).reverse(), mw = Math.max(...weeks, 1);
+    const bars = weeks.map((n, i) => `<rect x="${i * 38 + 6}" y="${88 - n / mw * 70}" width="28" height="${n / mw * 70}" rx="5" fill="#e8603c"/><text x="${i * 38 + 20}" y="${84 - n / mw * 70}" font-size="11" text-anchor="middle" fill="#5a3a26">${n || ''}</text><text x="${i * 38 + 20}" y="102" font-size="9" text-anchor="middle" fill="#a98a6c">${i === 7 ? 'jetzt' : '−' + (7 - i) + ' W'}</text>`).join('');
+    const last = all.slice(-20), [lo, hi] = timeWin(), tmax = Math.max(...last.map(x => x.t), hi) + 2, tmin = Math.min(...last.map(x => x.t), lo) - 2;
+    const px = i => 12 + i / Math.max(last.length - 1, 1) * 296, py = t => 96 - (t - tmin) / (tmax - tmin) * 80;
+    const trend = `<rect x="0" y="${py(hi).toFixed(1)}" width="320" height="${(py(lo) - py(hi)).toFixed(1)}" fill="#2fae6a" opacity=".15"/><polyline fill="none" stroke="#e8603c" stroke-width="2.5" stroke-linejoin="round" points="${last.map((x, i) => px(i).toFixed(1) + ',' + py(x.t).toFixed(1)).join(' ')}"/>` +
+      last.map((x, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(x.t).toFixed(1)}" r="${x.perfect ? 5 : 3}" fill="${x.perfect ? '#ffb400' : '#e8603c'}" stroke="#5a3a26"/>`).join('');
+    const byBean = {}; all.forEach(x => { (byBean[x.beanName] = byBean[x.beanName] || []).push(x); });
+    const lb = store.get('lastBackup', 0);
+    body.innerHTML = `
+      <div class="stat-grid">
+        <div><b>${all.length}</b><small>Bezüge gesamt</small></div>
+        <div><b>${all.filter(x => now - x.ts < week).length}</b><small>in den letzten 7 Tagen</small></div>
+        <div><b>${perf.length} ⭐</b><small>perfekte Shots (${Math.round(perf.length / all.length * 100)} %)</small></div>
+        <div><b>${cur}</b><small>aktuelle Serie · Rekord ${best}</small></div>
+        <div><b>${avg(all.map(x => x.t)).toFixed(0)} s</b><small>Ø Zeit</small></div>
+        <div><b>${rated.length ? (avg(rated.map(x => x.taste)) > 0.3 ? '↑ bitter' : avg(rated.map(x => x.taste)) < -0.3 ? '↓ sauer' : '≈ ausgewogen') : '–'}</b><small>Ø Geschmack${rated.length ? ' (' + rated.length + ' Bewertungen)' : ''}</small></div>
+      </div>
+      <h3>Bezüge pro Woche</h3><svg viewBox="0 0 310 108" style="width:100%">${bars}</svg>
+      <h3>Zeit der letzten ${last.length} Bezüge <small class="muted">(grün = Soll, gelb = perfekt)</small></h3><svg viewBox="0 0 320 108" style="width:100%">${trend}</svg>
+      <h3>Pro Bohne</h3>${Object.entries(byBean).map(([n, a]) => `<div class="item"><div><b>${esc(n)}</b><br><small>${a.length} Bezüge · Ø ${avg(a.map(x => x.t)).toFixed(0)} s · ${a.filter(x => x.perfect).length} ⭐</small></div></div>`).join('')}
+      <p class="muted" style="font-size:12px;margin-top:14px">${lb ? 'Letztes Backup: ' + new Date(lb).toLocaleDateString('de-AT') : 'Noch kein Backup erstellt – unter „Einstellungen & Debug → Backup & Daten".'}</p>`;
+  }
+  $('btnStats').onclick = showStats;
+
+  // ---- Backup & Import ----
+  function backupJson() {
+    const d = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); d[k] = localStorage.getItem(k); } }
+    catch { Object.entries(mem).forEach(([k, v]) => { d[k] = JSON.stringify(v); }); }
+    return JSON.stringify({ app: 'lunar-kaffee', v: 1, date: new Date().toISOString(), data: d });
+  }
+  function importBackup(text) {
+    let o; try { o = JSON.parse(text); } catch { alert('Das ist keine gültige Backup-Datei.'); return; }
+    if (!o || o.app !== 'lunar-kaffee' || !o.data) { alert('Das ist keine Lunar-Kaffee-Backup-Datei.'); return; }
+    const n = (() => { try { return JSON.parse(o.data.shots || '[]').length; } catch { return 0; } })();
+    if (!confirm(`Backup vom ${new Date(o.date).toLocaleDateString('de-AT')} einlesen (${n} Bezüge)? Aktuelle Daten werden ersetzt.`)) return;
+    Object.entries(o.data).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch { try { mem[k] = JSON.parse(v); } catch {} } });
+    location.reload();
+  }
+  function showBackup() {
+    const body = openSheet('Backup & Daten'), lb = store.get('lastBackup', 0);
+    body.innerHTML = `<p class="muted" style="margin:0 0 8px">Deine Bohnen, Bezüge und Einstellungen liegen nur in diesem Browser. Mit einem Backup kannst du sie sichern oder auf ein anderes Gerät mitnehmen.</p>
+      <p class="muted" style="margin:0 0 8px">${lb ? 'Letztes Backup: ' + new Date(lb).toLocaleString('de-AT') : 'Noch kein Backup erstellt.'}</p>
+      <div class="form">
+        <button class="primary" id="bkDl" type="button">Backup-Datei herunterladen</button>
+        <button id="bkCopy" type="button">In Zwischenablage kopieren</button>
+        <button id="bkFile" type="button">Backup-Datei einlesen …</button>
+        <input type="file" id="bkInput" accept=".json,application/json" hidden>
+        <textarea id="bkPaste" rows="3" placeholder="oder Backup-Text hier einfügen" style="width:100%;border:1px solid #dfc9a5;border-radius:12px;padding:10px;font:13px ui-monospace,monospace"></textarea>
+        <button id="bkPasteGo" type="button">Eingefügten Text einlesen</button>
+      </div>`;
+    const stamp = () => { store.set('lastBackup', Date.now()); updateBackupInfo(); };
+    $('bkDl').onclick = async () => {
+      if (NATIVE && navigator.canShare) {                       // iPhone-App: Download gibt es nicht → Teilen-Menü (Dateien, AirDrop, Mail …)
+        try { const f = new File([backupJson()], `lunar-kaffee-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Lunar Kaffee Backup' }); stamp(); toast('Backup geteilt'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const blob = new Blob([backupJson()], { type: 'application/json' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `lunar-kaffee-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); stamp(); toast('Backup heruntergeladen');
+    };
+    $('bkCopy').onclick = async () => { try { await navigator.clipboard.writeText(backupJson()); stamp(); toast('Backup in der Zwischenablage'); } catch { alert('Kopieren nicht möglich – bitte die Datei herunterladen.'); } };
+    $('bkFile').onclick = () => $('bkInput').click();
+    $('bkInput').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(importBackup); };
+    $('bkPasteGo').onclick = () => { if ($('bkPaste').value.trim()) importBackup($('bkPaste').value); };
+  }
+  function updateBackupInfo() { const lb = store.get('lastBackup', 0), over = !lb || Date.now() - lb > 14 * 864e5; $('backupInfo').textContent = lb ? 'zuletzt ' + new Date(lb).toLocaleDateString('de-AT') + (over && shots.length > 5 ? ' – bitte erneuern' : '') : (shots.length > 5 ? 'noch nie – bitte sichern' : ''); }
+  $('btnBackup').onclick = showBackup; updateBackupInfo();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}   // Browser soll die Daten nicht von selbst löschen
+
+  // ---- Als App installieren (PWA) ----
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STANDALONE = NATIVE || (navigator.standalone === true) || matchMedia('(display-mode: standalone)').matches;
+  if (IS_IOS && !STANDALONE) {                                       // iPhone: Installieren geht über das Teilen-Menü
+    $('installRow').hidden = false; $('btnInstall').textContent = '📲 Zum Home-Bildschirm';
+    $('installRow').querySelector('small').textContent = 'Safari: Teilen-Symbol → „Zum Home-Bildschirm“ (Vollbild). Bluetooth braucht auf iOS den Browser Bluefy.';
+    $('btnInstall').onclick = () => alert('Zum Home-Bildschirm hinzufügen:\n\n1. Unten (oder oben) auf das Teilen-Symbol tippen\n2. „Zum Home-Bildschirm“ wählen\n\nDie Seite startet dann im Vollbild.\n\nHinweis: Bluetooth zur Waage funktioniert auf dem iPhone nur im Browser „Bluefy“ (App Store), nicht in Safari.');
+  }
+  let installEv = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('installRow').hidden = false; });
+  addEventListener('appinstalled', () => { $('installRow').hidden = true; toast('App installiert'); });
+  if (!IS_IOS) $('btnInstall').onclick = async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch {} installEv = null; $('installRow').hidden = true; };
+  updateBeanWin();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+
+  // ---- Bohni / Tassi: kleine Figur mit Sprechblase ----
+  const TIP_POOL = [
+    'Tipp: Siebträger und Tasse vorwärmen – das hält die Temperatur stabil.',
+    'Tipp: Immer gleich viel Kaffee einwiegen, sonst sind die Shots nicht vergleichbar.',
+    'Tipp: Ändere pro Shot nur eine Sache – Mahlgrad ODER Druck, nicht beides.',
+    'Zu sauer? Dann länger extrahieren (feiner mahlen). Zu bitter? Kürzer.',
+    'Tipp: Den Puck gleichmäßig verteilen, dann gibt es weniger Channeling.',
+    'Tipp: Frisch geröstete Bohnen brauchen ein paar Tage Ruhe.',
+    'Tipp: Mahlwerk regelmäßig reinigen – alte Reste schmecken ranzig.',
+    'Tipp: Hartes Wasser verkalkt die Maschine – regelmäßig entkalken.',
+    'Tipp: Bewerte deine Shots, dann lerne ich den idealen Bereich deiner Bohne.',
+  ];
+  const mascot = { lines: [], timer: null, typing: null, prio: -1, cool: {}, last: 0, tok: 0, speakUntil: 0 };
+  const mOn = () => $('mascotOn').checked, mFew = () => $('mascotTalk').value === 'few';
+  function mHideBubble() { mStopVoice(); clearTimeout(mascot.timer); clearInterval(mascot.typing); $('mBubble').hidden = true; $('mascot').classList.remove('talk'); mascot.lines = []; mascot.prio = -1; }
+  // ---- Sprachausgabe (Browser-Stimme) ----
+  const voiceOn = () => $('mascotVoice').checked && 'speechSynthesis' in window;
+  let mVoice = null;
+  const SOFT = /(anna|petra|katja|hedda|ingrid|seraphina|amala|vicki|marlene|female|weiblich|natural|neural|online|siri)/i, MALE = /(stefan|markus|conrad|jonas|killian|male\b|männlich|hans|yannick|reed|rocko)/i;
+  const vScore = v => (/^de/i.test(v.lang) ? 10 : -50) + (/^de[-_]AT/i.test(v.lang) ? 3 : 0) + (SOFT.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 1 : 0) - (MALE.test(v.name) ? 5 : 0);
+  function pickVoice() {
+    try {
+      const all = speechSynthesis.getVoices(), de = all.filter(v => /^de/i.test(v.lang)).sort((a, b) => vScore(b) - vScore(a)), sel = $('mascotVoiceSel'), want = store.get('mascotVoiceName', 'auto');
+      sel.innerHTML = '<option value="auto">automatisch (weich &amp; hell)</option>' + de.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+      sel.value = de.some(v => v.name === want) ? want : 'auto';
+      mVoice = sel.value !== 'auto' ? de.find(v => v.name === sel.value) : (de[0] || null);
+    } catch {}
+  }
+  if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch {} }
+  const ttsText = t => t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}⚡✓]/gu, '').replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)\s?g\b/g, '$1 Gramm').replace(/(\d)\s?s\b/g, '$1 Sekunden').replace(/(\d)\s?%/g, '$1 Prozent').replace(/→/g, ' auf ').replace(/[„“”]/g, '').replace(/\s+/g, ' ').trim();
+  function mSpeak(line, tok, done) {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(ttsText(line));
+      u.lang = mVoice ? mVoice.lang : 'de-AT'; if (mVoice) u.voice = mVoice;
+      u.pitch = Math.min(2, (parseFloat($('mascotPitch').value) || 1.4) + ($('mascotKind').value === 'cup' ? 0.2 : 0)); u.rate = 0.95; u.volume = parseFloat($('mascotVol').value) || 0.8;
+      u.onstart = () => $('mascot').classList.add('talk');
+      const end = () => { mascot.speakUntil = performance.now() + 1500; $('mascot').classList.remove('talk'); if (tok === mascot.tok) done(); };
+      u.onend = end; u.onerror = end;
+      mascot.speakUntil = performance.now() + 60000;               // solange Bohni spricht: Mikrofon-Start unterdrücken
+      speechSynthesis.speak(u);
+    } catch { done(); }
+  }
+  function mStopVoice() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch {} mascot.speakUntil = performance.now() + 800; }
+  function mNext() {
+    const line = mascot.lines.shift(), tok = ++mascot.tok;
+    if (!line) { mHideBubble(); return; }
+    const box = $('mBubble'), el = $('mText'); box.hidden = false; el.textContent = ''; $('mascot').classList.add('talk');
+    clearInterval(mascot.typing); let i = 0;
+    mascot.typing = setInterval(() => {
+      i += 2; el.textContent = line.slice(0, i);
+      if (i >= line.length) { clearInterval(mascot.typing); if (!voiceOn()) $('mascot').classList.remove('talk'); }
+    }, 28);
+    const base = Math.min(Math.max(3800 + line.length * 55, 4500), 11000);
+    if (voiceOn()) {
+      mascot.timer = setTimeout(mNext, base + 9000);                    // Sicherheitsnetz, falls die Stimme hängt
+      mSpeak(line, tok, () => { clearTimeout(mascot.timer); mascot.timer = setTimeout(mNext, 900); });
+    } else mascot.timer = setTimeout(mNext, base);
+  }
+  // say(Text oder Liste, {prio: 0 Geplauder / 1 normal / 2 wichtig, key + cool: Wiederholsperre in s, mood: 'jump'})
+  function say(text, o = {}) {
+    if (!mOn()) return;
+    const prio = o.prio ?? 1, now = performance.now();
+    if (mFew() && prio < 2) return;
+    if (o.key && now - (mascot.cool[o.key] || -1e9) < (o.cool || 15) * 1000) return;
+    if (!$('mBubble').hidden && prio < mascot.prio) return;      // wichtigere Nachricht nicht unterbrechen
+    if (o.key) mascot.cool[o.key] = now;
+    mascot.last = now; mascot.prio = prio;
+    mascot.lines = (Array.isArray(text) ? text : [text]).filter(Boolean);
+    clearTimeout(mascot.timer); mNext();
+    if (o.mood === 'jump') { const m = $('mascot'); m.classList.add('jump'); setTimeout(() => m.classList.remove('jump'), 2200); }
+  }
+  const mName = () => $('mascotKind').value === 'cup' ? 'Tassi' : 'Bohni';
+  function mApply() {
+    $('mascot').classList.toggle('cup', $('mascotKind').value === 'cup');
+    $('mSvg').setAttribute('aria-label', mName() + ', dein Barista'); $('mClose').title = $('mClose').ariaLabel = mName() + ' ausblenden'; $('mShow').title = mName() + ' einblenden';
+    const on = mOn(); $('mascot').hidden = !on; $('mShow').hidden = on;
+    if (!on) mHideBubble();
+  }
+  function setMascot(on) { $('mascotOn').checked = on; store.set('mascotOn', on); mApply(); if (on) say('Da bin ich wieder! Frag mich per Tipp auf mich nach einem Tipp.', { prio: 2 }); }
+  $('mascotOn').checked = !!store.get('mascotOn', true); $('mascotTalk').value = store.get('mascotTalk', 'all'); $('mascotKind').value = store.get('mascotKind', 'bean'); $('mascotVoice').checked = !!store.get('mascotVoice', true); $('mascotVol').value = store.get('mascotVol', 0.8); $('mascotPitch').value = store.get('mascotPitch', 1.4);
+  $('mascotOn').addEventListener('change', () => setMascot($('mascotOn').checked));
+  $('mascotTalk').addEventListener('change', () => store.set('mascotTalk', $('mascotTalk').value));
+  $('mascotVoice').addEventListener('change', () => { store.set('mascotVoice', $('mascotVoice').checked); if ($('mascotVoice').checked) say('So klinge ich. Gefällt dir meine Stimme?', { prio: 2 }); else mStopVoice(); });
+  $('mascotVoiceSel').addEventListener('change', () => { store.set('mascotVoiceName', $('mascotVoiceSel').value); pickVoice(); say('So klinge ich jetzt.', { prio: 2 }); });
+  $('mascotPitch').addEventListener('change', () => { store.set('mascotPitch', $('mascotPitch').value); say('So klinge ich jetzt. Heller oder tiefer?', { prio: 2 }); });
+  $('mascotVoiceTest').onclick = () => say('Hallo! So klinge ich. Ich gebe dir gern Tipps für den perfekten Espresso.', { prio: 2 });
+  $('mascotVol').addEventListener('change', () => { store.set('mascotVol', $('mascotVol').value); say('Ist die Lautstärke so gut?', { prio: 2 }); });
+  $('mascotKind').addEventListener('change', () => { store.set('mascotKind', $('mascotKind').value); mApply(); say(`Hallo, ich bin ${mName()}!`, { prio: 2 }); });
+  $('mClose').onclick = () => { setMascot(false); };
+  $('mShow').onclick = () => setMascot(true);
+  $('mBubble').onclick = mHideBubble;
+  function dataTips() {
+    const t = [], id = $('beanSel').value, bean = beans.find(b => b.id === id), tgt = parseFloat($('target').value) || 0;
+    if (!beans.length) t.push('Lege oben mit „+“ eine Bohne an – dann kann ich pro Bohne mitlernen.');
+    else if (!id) t.push('Wähle oben deine Bohne aus, dann passen Tipps und Zeitbereich dazu.');
+    if (bean) {
+      if (!learnedWin(id, tgt)) t.push(`Bewerte ein paar Shots von „${bean.name}“ (sauer/bitter) – dann lerne ich den idealen Zeitbereich.`);
+      const ga = curGrind() != null ? grindAdvice(id, tgt, null) : null; if (ga) t.push(ga.text);
+      const rt = roastTip(bean); if (rt) t.push(rt);
+    }
+    const lb = store.get('lastBackup', 0); if (shots.length > 5 && (!lb || Date.now() - lb > 14 * 864e5)) t.push('Mach mal ein Backup – unter Einstellungen → „Backup & Daten“. Dann sind deine Shots sicher.');
+    let run = 0; shots.filter(x => x.session).sort((a, b) => a.ts - b.ts).forEach(x => { run = x.perfect ? run + 1 : 0; }); if (run >= 2) t.push(`Schon ${run} perfekte Shots in Folge – stark!`);
+    return t;
+  }
+  const tipNow = () => { const pool = [...dataTips(), ...dataTips(), ...TIP_POOL]; return pool[Math.random() * pool.length | 0]; };
+  $('mSvg').addEventListener('click', () => say(tipNow(), { prio: 1 }));
+  setInterval(() => {                                                // gelegentliches Geplauder, nur wenn nichts los ist
+    if (!mOn() || brewing || session || !$('mBubble').hidden) return;
+    if (performance.now() - mascot.last < 90000) return;
+    say(tipNow(), { prio: 0 });
+  }, 20000);
+  function mascotCoach(level, head, tips) {                           // Live-Hinweise während des Bezugs
+    if (level !== 'fast' && level !== 'slow' && level !== 'ok') return;
+    const press = (tips || []).find(t => /^Druck/.test(t));
+    const txt = level === 'ok' ? `${head.replace(/^✓ /, '')}${press && !/beibehalten/.test(press) ? ' – ' + press : ''}` : `${head} ${press ? '– ' + press : ''}`;
+    say(txt.replace(/[⚡🐢✓]\s?/g, '').trim(), { key: 'live-' + level, cool: 14, prio: 1 });
+  }
+  function mascotShot(an, dur, yieldG) {
+    if (an.perfect) { say([`🎉 Perfekter Shot! ${yieldG.toFixed(1)} g in ${dur.toFixed(1)} s – genau so!`, 'Merk dir diesen Mahlgrad und diesen Druck.'], { prio: 2, mood: 'jump' }); return; }
+    const t = an.tips.filter(x => !/^Letzter Shot/.test(x)).slice(0, 3);
+    say([`Fertig: ${yieldG.toFixed(1)} g in ${dur.toFixed(1)} s. ${an.head.replace(/^[✓⚡🐢]\s?/, '')}`, ...t], { prio: 2 });
+  }
+  mApply();
+  setTimeout(() => { const h = new Date().getHours(); say(`${h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend'}! Ich bin ${mName()}. Verbinde die Waage, dann legen wir los – Tipp auf mich für einen Tipp.`, { prio: 1 }); }, 1500);
+
+  $('autoConn').checked = !!store.get('autoConn', true); $('autoConn').addEventListener('change', () => { store.set('autoConn', $('autoConn').checked); if ($('autoConn').checked) { manualDisc = false; autoConnect(); } });
+  setInterval(autoConnect, 8000); setTimeout(autoConnect, 1500);
+
+  // ---- Bohnen verwalten ----
+  function showBeans() {
+    const body = openSheet('Bohnen');
+    const draw = () => {
+      body.innerHTML =
+        (beans.length ? beans.map(b => `<div class="item"><div><b>${esc(b.name)}</b><br><small>${b.dose ? 'Einwaage ' + b.dose + ' g' : 'ohne Einwaage'}${b.note ? ' · ' + esc(b.note) : ''}${b.roast ? ' · Röstung ' + new Date(b.roast + 'T12:00').toLocaleDateString('de-AT') + ' (' + roastAge(b) + ' Tage)' : ''}</small></div><button class="mini" data-del="${b.id}">Löschen</button></div>`).join('')
+                      : '<p class="muted">Noch keine Bohnen angelegt.</p>') +
+        `<div class="form">
+           <input type="text" id="bName" placeholder="Name, z. B. Ethiopia Guji">
+           <input type="number" id="bDose" step="0.1" inputmode="decimal" placeholder="Einwaage in g (optional, für das Verhältnis)">
+           <input type="text" id="bNote" placeholder="Notiz (optional)">
+           <label class="muted" style="font-size:13px">Röstdatum (optional)<input type="date" id="bRoast" style="width:100%;border:1px solid #dfc9a5;background:#fff;border-radius:12px;padding:10px 12px;font:600 15px ui-rounded,system-ui,sans-serif;color:var(--ink)"></label>
+           <button class="primary" id="bAdd">Bohne hinzufügen</button>
+         </div>`;
+      body.querySelectorAll('[data-del]').forEach(btn => btn.onclick = () => {
+        if (!confirm('Bohne löschen? Gespeicherte Bezüge bleiben erhalten.')) return;
+        beans = beans.filter(b => b.id !== btn.dataset.del); store.set('beans', beans); renderBeanSel(); draw();
+      });
+      $('bAdd').onclick = () => {
+        const name = $('bName').value.trim(); if (!name) { $('bName').focus(); return; }
+        const b = { id: uid(), name, dose: parseFloat($('bDose').value) || 0, note: $('bNote').value.trim(), roast: $('bRoast').value || '' };
+        beans.push(b); store.set('beans', beans); store.set('beanCur', b.id); renderBeanSel(); draw();
+      };
+    };
+    draw();
+  }
+  $('btnBeans').onclick = showBeans;
+  $('btnBeanNew').onclick = showBeans;
+
+  // ---- Verlauf & Vergleich ----
+  const COLORS = ['#e8603c', '#3a8f86', '#8a5cc8', '#e0a43a'];
+  const fmtDate = ts => new Date(ts).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+  function chartSvg(sel) {
+    if (!sel.length) return '<p class="muted">Wähle Bezüge zum Vergleichen aus (bis zu 4).</p>';
+    const W = 340, H = 170, pl = 30, pr = 8, pt = 8, pb = 22;
+    const tMax = Math.max(10, ...sel.map(x => x.t));
+    const fMax = Math.max(2, ...sel.flatMap(x => x.pts.map(q => q[2]))) * 1.1;
+    const X = t => pl + (t / tMax) * (W - pl - pr), Y = f => H - pb - (f / fMax) * (H - pt - pb);
+    let g = '';
+    for (let i = 0; i <= 2; i++) {
+      const f = fMax * i / 2, y = Y(f);
+      g += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="#eddcc0"/><text x="${pl - 5}" y="${y + 4}" text-anchor="end" font-size="10" fill="#a98a6c">${f.toFixed(1)}</text>`;
+    }
+    for (let i = 0; i <= 2; i++) {
+      const t = tMax * i / 2;
+      g += `<text x="${X(t)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}" font-size="10" fill="#a98a6c">${t.toFixed(0)} s</text>`;
+    }
+    const lines = sel.map((x, i) => `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${x.pts.map(q => X(q[0]).toFixed(1) + ',' + Y(q[2]).toFixed(1)).join(' ')}"/>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><text x="${pl}" y="${pt + 2}" font-size="10" fill="#a98a6c">g/s</text>${g}${lines}</svg>`;
+  }
+
+  function showHistory() {
+    const body = openSheet('Verlauf & Vergleich');
+    let filter = store.get('beanCur', '') || 'all';
+    let chosen = [];
+    const listFor = () => shots.filter(x => filter === 'all' || (x.beanId || '') === filter).sort((a, b) => b.ts - a.ts);
+    const pickDefault = () => { chosen = listFor().slice(0, 2).map(x => x.id); };
+    pickDefault();
+
+    const draw = () => {
+      const list = listFor();
+      const sel = chosen.map(id => shots.find(x => x.id === id)).filter(Boolean).slice(0, 4);
+      const opts = '<option value="all">Alle Bohnen</option><option value="">Ohne Bohne</option>' + beans.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+      body.innerHTML =
+        `<select id="hFilter">${opts}</select>
+         <div style="margin-top:12px">${chartSvg(sel)}</div>
+         <div class="legend">${sel.map((x, i) => `<span><i style="background:${COLORS[i]}"></i>${esc(x.beanName)} · ${fmtDate(x.ts)}</span>`).join('')}</div>
+         ${list.length ? list.map(x => {
+            const i = sel.indexOf(x);
+            const ratio = x.dose ? ` · 1:${(x.yield / x.dose).toFixed(1)}` : '';
+            return `<label class="shot"><input type="checkbox" data-id="${x.id}" ${i >= 0 ? 'checked' : ''}><span class="dot" style="${i >= 0 ? 'background:' + COLORS[i] : ''}"></span>
+              <span class="info"><b>${esc(x.beanName)}${x.perfect ? ' ⭐' : ''}</b> <small style="display:inline">${fmtDate(x.ts)}</small>
+              <small>${x.yield} g in ${x.t} s${ratio} · Ø ${x.avg} g/s · Spitze ${x.peak} g/s</small>${x.session ? `<small>${typeof x.taste === 'number' ? '👅 ' + tasteName(x.taste) : ''} <a href="#" data-rate="${x.id}" style="color:#c8561f;font-weight:700">${typeof x.taste === 'number' ? 'ändern' : '👅 Geschmack bewerten'}</a></small>` : ''}${x.tips && x.tips.length ? `<small>💡 ${esc(x.tips[0])}</small>` : ''}</span>
+              <button class="mini" data-del="${x.id}" type="button">✕</button></label>`;
+          }).join('') : '<p class="muted">Noch keine gespeicherten Bezüge. Sie werden automatisch gespeichert, sobald ein Bezug endet.</p>'}
+         ${shots.length ? '<div class="form"><button id="hCsv" type="button">Als CSV exportieren</button></div>' : ''}`;
+      $('hFilter').value = filter;
+      $('hFilter').onchange = e => { filter = e.target.value; pickDefault(); draw(); };
+      body.querySelectorAll('input[data-id]').forEach(cb => cb.onchange = () => {
+        chosen = cb.checked ? [...chosen, cb.dataset.id].slice(-4) : chosen.filter(id => id !== cb.dataset.id);
+        draw();
+      });
+      body.querySelectorAll('button[data-del]').forEach(btn => btn.onclick = e => {
+        e.preventDefault();
+        if (!confirm('Diesen Bezug löschen?')) return;
+        shots = shots.filter(x => x.id !== btn.dataset.del); store.set('shots', shots);
+        chosen = chosen.filter(id => id !== btn.dataset.del); draw();
+      });
+      body.querySelectorAll('a[data-rate]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); rateShot(a.dataset.rate, true); });
+      const csv = $('hCsv'); if (csv) csv.onclick = exportCsv;
+    };
+    draw();
+  }
+  $('btnHist').onclick = showHistory;
+
+  function exportCsv() {
+    const head = ['Datum', 'Bohne', 'Modus', 'Ziel_g', 'Einwaage_g', 'Ertrag_g', 'Zeit_s', 'Durchschnitt_g_s', 'Spitze_g_s', 'Geschmack_-2sauer_+2bitter'];
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const rows = shots.map(x => [new Date(x.ts).toISOString(), x.beanName, x.mode, x.target, x.dose, x.yield, x.t, x.avg, x.peak, typeof x.taste === 'number' ? x.taste : ''].map(q).join(','));
+    const url = URL.createObjectURL(new Blob([[head.join(','), ...rows].join('\n')], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'bezuege.csv'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  // ---- Ton ----
+  let actx = null;
+  function unlockAudio() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch {}
+  }
+  document.addEventListener('pointerdown', unlockAudio);
+  function beep(n = 3) {
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]); } catch {}
+    unlockAudio();
+    if (!actx) return;
+    const t0 = actx.currentTime + 0.02;
+    for (let i = 0; i < n; i++) {
+      const t = t0 + i * 0.32;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = i === n - 1 ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g).connect(actx.destination);
+      o.start(t); o.stop(t + 0.25);
+    }
+  }
+  $('btnBeep').onclick = () => beep();
+
+  // ---- Single / Double ----
+  const segBtns = [...document.querySelectorAll('#seg button')];
+  function setMode(btn, save = true) {
+    segBtns.forEach(b => b.classList.toggle('on', b === btn));
+    if (!btn) return;
+    $('target').value = btn.dataset.target;
+    $('warn').value = btn.dataset.warn;
+    if (save) { try { localStorage.setItem('mode', btn.dataset.mode); } catch {} }
+    render();
+  }
+  segBtns.forEach(b => b.addEventListener('click', () => setMode(b)));
+  // Eigenes Zielgewicht: Auswahl aufheben, wenn der Wert zu keinem Preset passt
+  $('target').addEventListener('input', () => {
+    const m = segBtns.find(b => parseFloat(b.dataset.target) === parseFloat($('target').value));
+    segBtns.forEach(b => b.classList.toggle('on', b === m));
+  });
+  (() => {
+    let saved = null; try { saved = localStorage.getItem('mode'); } catch {}
+    setMode(segBtns.find(b => b.dataset.mode === saved) || segBtns[1], false);
+  })();
+
+  // ---- Stopper (ESP32 mit Servo/Touch-Finger) ----
+  const STOPPER = { service: '6b1d0001-7c3a-4e2b-9a1f-0a5c0f3e7d10', cmd: '6b1d0002-7c3a-4e2b-9a1f-0a5c0f3e7d10' };
+  let stopperDev = null, stopperChar = null;
+
+  async function connectStopper() {
+    if (!BT) { alert('Web Bluetooth wird hier nicht unterstützt.'); return; }
+    try {
+      stopperDev = await BT.requestDevice({
+        filters: [{ namePrefix: 'KaffeeStopper' }], optionalServices: [STOPPER.service],
+      });
+      stopperDev.addEventListener('gattserverdisconnected', () => {
+        stopperChar = null; setStopperState(false);
+      });
+      const srv = await stopperDev.gatt.connect();
+      const svc = await srv.getPrimaryService(STOPPER.service);
+      stopperChar = await svc.getCharacteristic(STOPPER.cmd);
+      setStopperState(true);
+    } catch (err) { log('Stopper-Fehler: ' + err); setStopperState(false); }
+  }
+  function setStopperState(ok) {
+    const e = $('stopperState');
+    e.textContent = ok ? 'Stopper bereit' : 'Stopper nicht verbunden';
+    e.classList.toggle('ok', ok);
+    $('btnStopper').textContent = ok ? 'Stopper ✓' : 'Stopper';
+  }
+  function sendStop() {
+    if (demoTimer) { demoStopped = true; }                // Demo: Fluss anhalten
+    if (!stopperChar) { log('Kein Stopper verbunden'); return; }
+    stopperChar.writeValueWithoutResponse(new Uint8Array([1])).catch(e => log('Stopp-Fehler: ' + e));
+  }
+  $('btnStopper').onclick = () => (stopperDev && stopperDev.gatt.connected) ? stopperDev.gatt.disconnect() : connectStopper();
+  $('btnStopTest').onclick = () => sendStop();
+  $('autoStop').addEventListener('change', () => {
+    if ($('autoStop').checked && !stopperChar && !demoTimer) $('conn').textContent = 'Hinweis: Auto-Stopp aktiv, aber Stopper nicht verbunden.';
+  });
+
+  // ---- Demo (nur für Tests: Adresse mit #demo; kein Button im normalen Betrieb) ----
+  if (/demo/.test(location.hash)) window.__t = { say: (t, o) => say(t, o), mascotShot: (a, d, y) => mascotShot(a, d, y), cheer: () => window.__cheer(), grindAdvice: (b, t, c) => grindAdvice(b, t, c), refShot: () => refShot(), showStats: () => showStats(), importBackup: t => importBackup(t), backupJson: () => backupJson(), rateShot: id => rateShot(id), learned: (b, t) => learnedWin(b, t), shots: () => shots, fireworks: (g, d) => fireworks(g, d), analyze: (x, p) => analyze(x, p), handlePacket: dv => handlePacket(dv), scaleT: () => scaleT, stats: () => pktStats };
+  const btnDemo = document.createElement('button');
+  btnDemo.id = 'btnDemo'; btnDemo.textContent = 'Demo';
+  if (/demo/.test(location.hash)) document.querySelector('.buttons').appendChild(btnDemo);
+  btnDemo.onclick = () => {
+    if (demoTimer) { clearInterval(demoTimer); demoTimer = null; live = !!device; btnDemo.textContent = 'Demo'; render(); return; }
+    btnDemo.textContent = 'Stopp';
+    live = true;
+    let w = 0; demoStep = 0;
+    demoTimer = setInterval(() => {
+      demoStep++;
+      const p = demoStep % 520;
+      if (p < 25) { w = 0; demoStopped = false; demoDrip = 8; if (p === 1) demoMul = 0.55 + Math.random() * 1.15; }   // zufälliges Tempo je Bezug
+      else if (p < 60) w += (0.03 + Math.random() * 0.05) * demoMul;           // Vorinfusion
+      else if (p < 480 && !demoStopped) w += (0.1 + Math.random() * 0.12) * demoMul; // Hauptbezug, bis Stopp kommt
+      else if (demoStopped && demoDrip-- > 0) w += 0.08;           // Nachlauf nach dem Stopp
+      else if (p === 519) w = 0;
+      if (session) { scaleT = Math.max((performance.now() - brewStart) / 1000 + 0.05, 0); scaleTAt = performance.now(); }   // simulierter Waage-Timer (nur Test)
+      onWeight(w);
+    }, 100);
+  };
+
+  // ---- Katzen: je Farbe immer nur eine sichtbar (laufend ODER spähend) ----
+  const cats = (() => {
+    const R = (a, b) => a + Math.random() * (b - a);
+    const ease = t => t * t * (3 - 2 * t);
+    const MODES = [
+      { name: 'schleichen', v: 20,  cr: 0.78, step: 1.15, w: 0.34, d: [2, 4] },
+      { name: 'gehen',      v: 44,  cr: 1,    step: 0.56, w: 0.34, d: [1.5, 3.5] },
+      { name: 'rennen',     v: 110, cr: 1,    step: 0.27, w: 0.20, d: [1, 2.2] },
+      { name: 'einfrieren', v: 0,   cr: 0.8,  step: 1,    w: 0.12, d: [0.6, 1.4] },
+    ];
+    const pick = () => { let r = Math.random(), t = 0; for (const m of MODES) { t += m.w; if (r <= t) return m; } return MODES[1]; };
+
+    function makeCat(id, zone) {
+      const walk = $('w' + id), pw = $('pw' + id), p = $('p' + id), kw = $('kw' + id), k = $('k' + id);
+      const c = { id, state: 'wait', t: R(0.3, 2.5), x: -100, dir: 1, v: 0, cr: 1, step: 0.55, mode: MODES[1], mt: 0,
+                  peekX: 0, willPeek: false, peeked: false, pt: 0, rise: .55, hold: 3, duck: .45 };
+
+      const fx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      fx.setAttribute('font-size', '22'); fx.setAttribute('text-anchor', 'middle'); fx.style.display = 'none'; fx.textContent = id === 'B' ? '🎉' : '✨'; pw.parentNode.appendChild(fx);
+      const show = (w, pk) => { walk.style.display = w ? '' : 'none'; pw.style.display = pk ? '' : 'none'; };
+      const drawWalk = () => {
+        const sx = c.dir * (1 + (1 - c.cr) * 0.45);
+        walk.setAttribute('transform', `translate(${c.x.toFixed(1)} 262) scale(${sx.toFixed(3)} ${c.cr.toFixed(3)})`);
+        walk.style.setProperty('--step', c.step.toFixed(2) + 's');
+        walk.classList.toggle('frozen', c.mode.v === 0);
+      };
+      const newMode = () => { c.mode = pick(); c.mt = R(c.mode.d[0], c.mode.d[1]); };
+      const startCrossing = () => {
+        c.dir = Math.random() < 0.5 ? 1 : -1;
+        c.x = c.dir > 0 ? -90 : 490;
+        c.peekX = R(zone[0], zone[1]);
+        c.willPeek = Math.random() < 0.8; c.peeked = false;
+        newMode(); c.v = 0; c.state = 'walk'; show(true, false); drawWalk();
+      };
+      const startPeek = () => {
+        c.state = 'peek'; c.pt = 0;
+        c.rise = R(0.45, 0.8); c.hold = R(2, 4.5); c.duck = R(0.35, 0.6);
+        pw.setAttribute('transform', `translate(${c.peekX.toFixed(1)},116)`);
+        kw.setAttribute('transform', `translate(${c.peekX.toFixed(1)},88)`);
+        show(false, true);
+      };
+      c.cheer = () => {                       // Applaus bei perfektem Shot: hüpft hinter der Maschine hoch
+        c.peekX = (zone[0] + zone[1]) / 2; startPeek();
+        c.rise = 0.4; c.hold = 6.5; c.duck = 0.5; c.cheering = true;
+        fx.setAttribute('x', c.peekX.toFixed(1)); fx.style.display = '';
+      };
+      c.hide = () => { if (c.state !== 'wait' || c.t < 1) { c.state = 'wait'; c.t = R(1, 3); show(false, false); k.style.opacity = 0; } };
+      c.update = dt => {
+        if (c.state === 'wait') {
+          c.t -= dt; if (c.t <= 0) startCrossing();
+        } else if (c.state === 'walk') {
+          c.mt -= dt; if (c.mt <= 0) newMode();
+          const f = Math.min(1, dt * 3);
+          c.v += (c.mode.v - c.v) * f; c.cr += (c.mode.cr - c.cr) * f; c.step += (c.mode.step - c.step) * f;
+          const nx = c.x + c.dir * c.v * dt;
+          const hit = c.willPeek && !c.peeked && (c.dir > 0 ? (c.x < c.peekX && nx >= c.peekX) : (c.x > c.peekX && nx <= c.peekX));
+          c.x = nx;
+          if (hit) { c.x = c.peekX; c.peeked = true; startPeek(); return; }
+          if ((c.dir > 0 && c.x > 500) || (c.dir < 0 && c.x < -100)) { c.state = 'wait'; c.t = R(2, 8); show(false, false); return; }
+          drawWalk();
+        } else if (c.state === 'peek') {
+          c.pt += dt; const t = c.pt; let y, tilt = 0;
+          if (t < c.rise) y = 46 * ease(t / c.rise);
+          else if (t < c.rise + c.hold) {
+            y = 46; const u = t - c.rise; tilt = 7 * Math.sin(u * 1.9) * Math.min(1, u / 0.5);
+            if (c.cheering) { y = 46 + 7 * Math.abs(Math.sin(u * 8)); tilt = 11 * Math.sin(u * 9); fx.setAttribute('y', (74 - 6 * Math.abs(Math.sin(u * 6))).toFixed(1)); }
+          }
+          else if (t < c.rise + c.hold + c.duck) y = 46 * (1 - ease((t - c.rise - c.hold) / c.duck));
+          else { // zurück zum Laufen, unsichtbar hinter der Maschine
+            c.cheering = false; fx.style.display = 'none';
+            c.state = 'walk'; c.x = c.peekX; c.cr = 0.8; c.v = 0; newMode(); show(true, false); drawWalk(); return;
+          }
+          p.setAttribute('transform', `translate(0 ${(-y).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+          k.style.opacity = Math.max(0, Math.min(1, (y - 34) / 10)).toFixed(2);
+        }
+      };
+      return c;
+    }
+    // Schwarze Katze spähte links, graue rechts; Zonen so gewählt, dass beim Wechsel nichts herausragt
+    const list = [makeCat('B', [205, 220]), makeCat('G', [282, 292])];
+    window.__cheer = () => { if ($('catsOn').checked) list.forEach(c => c.cheer()); };
+    let last = performance.now();
+    (function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.1); last = now;
+      if ($('catsOn').checked) list.forEach(c => c.update(dt));
+      else list.forEach(c => c.hide());
+      requestAnimationFrame(frame);
+    })(last);
+    return list;
+  })();
+  window.__cats = cats;
+
+  renderBeanSel();
+  render();
+})();
+</script>
+</body>
+</html>
