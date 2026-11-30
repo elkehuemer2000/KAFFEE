@@ -1,5 +1,5 @@
 // Service Worker: Netzwerk zuerst (Updates kommen sofort an), sonst Zwischenspeicher (Start ohne Internet)
-const C = 'lunar-kaffee-v28';
+const C = 'lunar-kaffee-v29';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'])).then(() => self.skipWaiting()));
 });

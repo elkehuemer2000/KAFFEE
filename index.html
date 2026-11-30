@@ -546,6 +546,7 @@
       <select id="beanSel" aria-label="Bohne"></select>
       <button class="mini" id="btnBeanNew" aria-label="Neue Bohne">+</button>
     </div>
+    <div class="muted" id="cntInfo" style="font-size:12px;margin:0 2px 8px;cursor:pointer"></div>
     <div class="graderow"><input id="grind" type="text" inputmode="decimal" placeholder="Mahlgrad der Mühle (z. B. 14)" aria-label="Mahlgrad"><span class="muted" id="roastInfo" style="font-size:12px"></span></div>
     <div class="muted" id="beanWinInfo" style="font-size:12px;margin:-2px 2px 8px"></div>
     <div class="seg" id="seg">
@@ -579,6 +580,7 @@
     <button id="btnBeans">Bohnen</button>
     <button id="btnHist">Verlauf &amp; Vergleich</button>
     <button id="btnStats">Statistik</button>
+    <button id="btnBoard">🏆 Rangliste</button>
   </div>
   <div class="conn" id="conn"></div>
   <div class="toast" id="toast" hidden></div>
@@ -589,6 +591,10 @@
     <label>Warnton bei (g): <input type="number" id="warn" value="30" min="1" max="999" step="0.5"></label>
     <label><input type="checkbox" id="warnOn" checked style="width:auto"> Warnton aktiv</label>
     <label>Mühle: <select id="grindDir"><option value="coarser">höhere Zahl = gröber</option><option value="finer">höhere Zahl = feiner</option></select></label>
+    <label><input type="checkbox" id="cloudOn" style="width:auto"> Online-Rangliste (Cloud) nutzen</label>
+    <label>Dein Name: <input type="text" id="cloudNick" maxlength="20" placeholder="Spitzname für die Rangliste"></label>
+    <label>Datenbank-URL: <input type="text" id="cloudUrl" placeholder="https://…firebasedatabase.app" autocapitalize="off" autocorrect="off"></label>
+    <label><button id="btnCloudTest" type="button" style="flex:none;padding:8px 14px">Verbindung testen</button> <small id="cloudInfo"></small></label>
     <label><button id="btnBackup" type="button" style="flex:none;padding:8px 14px">Backup &amp; Daten</button> <small id="backupInfo"></small></label>
     <label id="installRow" hidden><button id="btnInstall" type="button" style="flex:none;padding:8px 14px">📲 Als App installieren</button> <small>startet dann im Vollbild wie eine App</small></label>
     <label><input type="checkbox" id="mascotOn" checked style="width:auto"> Figur mit Sprechblase und Tipps anzeigen</label>
@@ -1020,8 +1026,9 @@
     const sel = $('beanSel'), cur = store.get('beanCur', '');
     sel.innerHTML = '<option value="">– Bohne wählen –</option>' + beans.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
     sel.value = beans.some(b => b.id === cur) ? cur : '';
+    try { renderCounts(); } catch {}
   }
-  $('beanSel').onchange = () => store.set('beanCur', $('beanSel').value);
+  $('beanSel').onchange = () => { store.set('beanCur', $('beanSel').value); renderCounts(); };
 
   // ---- Bezug speichern ----
   function saveShot(hadSession) {
@@ -1052,16 +1059,17 @@
     mascotShot(an, dur, yieldG);
     if (demoTimer && !SAVE_DEMO) return;                  // Demo-Bezüge nicht speichern
     const sid = uid();
-    shots.push({
+    const sh = ({
       id: sid, ts: Date.now(),
       beanId: bean ? bean.id : '', beanName: bean ? bean.name : 'Ohne Bohne', dose: bean && bean.dose ? bean.dose : 0,
       mode: modeBtn ? modeBtn.dataset.mode : 'custom', target: parseFloat($('target').value) || 0,
       yield: +yieldG.toFixed(1), t: +dur.toFixed(1), avg: +(yieldG / dur).toFixed(2),
       peak: +peak.toFixed(2), pts: series, tFirst: tFirst == null ? null : +tFirst.toFixed(1), session: !!hadSession, timeSrc: shotTimeSrc, tips: an.tips, level: an.level, perfect: !!an.perfect, grind: gNow, roastAge: bean && bean.roast ? roastAge(bean) : null,
     });
+    sh.score = shotScore(sh); shots.push(sh); countShot(sh); cloudQueue(sh);
     if (shots.length > 300) shots = shots.slice(-300);
     store.set('shots', shots);
-    toast(`Bezug gespeichert · ${yieldG.toFixed(1)} g in ${dur.toFixed(1)} s`);
+    toast(`Bezug gespeichert · ${yieldG.toFixed(1)} g in ${dur.toFixed(1)} s · Score ${sh.score}`);
     if (hadSession && $('askRate').checked) setTimeout(() => { if (sheet.hidden) rateShot(sid); }, an.perfect && $('fxOn').checked ? 7000 : 1800);
   }
 
@@ -1524,7 +1532,7 @@
   function showStats() {
     const body = openSheet('Statistik');
     const all = shots.filter(x => x.session).sort((a, b) => a.ts - b.ts);
-    if (!all.length) { body.innerHTML = '<p class="muted">Noch keine Bezüge mit Start-Taste. Die Statistik füllt sich automatisch.</p>'; return; }
+    if (!all.length) { body.innerHTML = countsHtml() + '<p class="muted">Noch keine Bezüge mit Start-Taste. Die Statistik füllt sich automatisch.</p>'; return; }
     const week = 7 * 864e5, now = Date.now(), perf = all.filter(x => x.perfect);
     let cur = 0, best = 0, run = 0; all.forEach(x => { run = x.perfect ? run + 1 : 0; best = Math.max(best, run); }); cur = run;
     const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, rated = all.filter(x => typeof x.taste === 'number');
@@ -1536,8 +1544,8 @@
       last.map((x, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(x.t).toFixed(1)}" r="${x.perfect ? 5 : 3}" fill="${x.perfect ? '#ffb400' : '#e8603c'}" stroke="#5a3a26"/>`).join('');
     const byBean = {}; all.forEach(x => { (byBean[x.beanName] = byBean[x.beanName] || []).push(x); });
     const lb = store.get('lastBackup', 0);
-    body.innerHTML = `
-      <div class="stat-grid">
+    body.innerHTML = countsHtml() + `
+      <h3>Auswertung (Bezüge mit Start-Taste)</h3><div class="stat-grid">
         <div><b>${all.length}</b><small>Bezüge gesamt</small></div>
         <div><b>${all.filter(x => now - x.ts < week).length}</b><small>in den letzten 7 Tagen</small></div>
         <div><b>${perf.length} ⭐</b><small>perfekte Shots (${Math.round(perf.length / all.length * 100)} %)</small></div>
@@ -1742,27 +1750,133 @@
   $('autoConn').checked = !!store.get('autoConn', true); $('autoConn').addEventListener('change', () => { store.set('autoConn', $('autoConn').checked); if ($('autoConn').checked) { manualDisc = false; autoConnect(); } });
   setInterval(autoConnect, 8000); setTimeout(autoConnect, 1500);
 
+  // ---- Shotcounter & gemahlener Kaffee ----
+  let counts = store.get('counts', null);
+  function addCount(x) {
+    const a = counts.all, k = x.beanId || '', b = counts.beans[k] || (counts.beans[k] = { name: x.beanName, n: 0, g: 0 });
+    a.n++; b.n++; b.name = x.beanName;
+    if (x.dose) { a.g += x.dose; b.g += x.dose; } else a.nd++;
+    if (typeof x.score === 'number') { a.s += x.score; a.sn++; a.best = Math.max(a.best, x.score); }
+    if (x.perfect) a.p++;
+  }
+  if (!counts) { counts = { all: { n: 0, g: 0, nd: 0, s: 0, sn: 0, best: 0, p: 0 }, beans: {} }; shots.forEach(addCount); store.set('counts', counts); }
+  function countShot(x) { addCount(x); store.set('counts', counts); renderCounts(); }
+  const fmtG = g => g >= 1000 ? (g / 1000).toFixed(2).replace('.', ',') + ' kg' : Math.round(g) + ' g';
+  function bagLeft(b) { if (!b.bag) return ''; const c = counts.beans[b.id], left = Math.max(b.bag - ((c ? c.g : 0) - (b.startG || 0)), 0); return ' · Packung: noch ca. ' + Math.round(left) + ' g'; }
+  function renderCounts() {
+    const el = $('cntInfo'); if (!el) return;
+    const id = $('beanSel').value, c = counts.beans[id], bean = beans.find(b => b.id === id);
+    el.textContent = `☕ ${counts.all.n} Shots · ${fmtG(counts.all.g)} gemahlen` + (bean ? ` · ${bean.name}: ${c ? c.n : 0} Shots, ${fmtG(c ? c.g : 0)}${bagLeft(bean)}` : '');
+  }
+  $('cntInfo').onclick = () => showStats();
+  function countsHtml() {
+    const rows = Object.entries(counts.beans).map(([id, b]) => { const bean = beans.find(x => x.id === id); return `<div class="item"><div><b>${esc(b.name)}</b><br><small>${b.n} Shots · ${fmtG(b.g)} gemahlen${bean ? bagLeft(bean) : ''}</small></div></div>`; }).join('');
+    return `<h3>Shotcounter &amp; gemahlener Kaffee</h3><div class="stat-grid"><div><b>${counts.all.n}</b><small>Shots gesamt</small></div><div><b>${fmtG(counts.all.g)}</b><small>Kaffee gemahlen</small></div></div>${rows}` +
+      (counts.all.nd ? `<p class="muted" style="font-size:12px">${counts.all.nd} Shots ohne Einwaage: dafür fehlen Gramm. Trage die Einwaage in der Bohne ein.</p>` : '');
+  }
+
+  // ---- Score (0–100): Ertrag 50 + Zeit 50 ----
+  function shotScore(x) {
+    const tol = Math.max(2, (x.target || 0) * 0.1);
+    const yp = x.target ? 50 * Math.max(0, 1 - Math.abs(x.yield - x.target) / tol) : 25;
+    const [lo, hi] = timeWin(), dist = x.t < lo ? lo - x.t : x.t > hi ? x.t - hi : 0;
+    return Math.round(yp + 50 * Math.max(0, 1 - dist / 8));
+  }
+
+  // ---- Online-Rangliste (Firebase Realtime Database, REST) ----
+  const cloudUrl = () => String(store.get('cloudUrl', '') || '').trim().replace(/\/+$/, '');
+  const cloudReady = () => store.get('cloudOn', false) && /^https:\/\/.+/.test(cloudUrl()) && String(store.get('cloudNick', '')).trim();
+  const devId = (() => { let d = store.get('devId', ''); if (!d) { d = 'd' + uid() + uid(); store.set('devId', d); } return d; })();
+  async function cloudReq(path, method, body) {
+    const r = await fetch(cloudUrl() + path, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error('HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ' (Regeln/Rechte prüfen)' : ''));
+    return r.json();
+  }
+  let cloudQ = store.get('cloudQ', []), cloudBusy = false;
+  function cloudQueue(x) {
+    if (!cloudReady() || (demoTimer && !SAVE_DEMO)) return;
+    cloudQ.push({ nick: String(store.get('cloudNick', '')).trim().slice(0, 20), dev: devId, bean: x.beanName, ts: x.ts, score: x.score, yield: x.yield, target: x.target, t: x.t, dose: x.dose || 0, mode: x.mode, perfect: !!x.perfect });
+    cloudQ = cloudQ.slice(-50); store.set('cloudQ', cloudQ); cloudFlush();
+  }
+  async function cloudFlush() {
+    if (cloudBusy || !cloudReady() || !cloudQ.length) return;
+    cloudBusy = true;
+    try {
+      while (cloudQ.length) { await cloudReq('/shots.json', 'POST', cloudQ[0]); cloudQ.shift(); store.set('cloudQ', cloudQ); }
+      const a = counts.all;
+      await cloudReq('/players/' + devId + '.json', 'PUT', { nick: String(store.get('cloudNick', '')).trim().slice(0, 20), n: a.n, g: Math.round(a.g), p: a.p, best: a.best, avg: a.sn ? +(a.s / a.sn).toFixed(1) : 0, ts: Date.now() });
+      $('cloudInfo').textContent = 'zuletzt gesendet ' + new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { $('cloudInfo').textContent = 'Senden fehlgeschlagen: ' + (e.message || e) + ' – ich versuche es später erneut'; }
+    cloudBusy = false;
+  }
+  setInterval(cloudFlush, 60000);
+  $('cloudOn').checked = !!store.get('cloudOn', false); $('cloudNick').value = store.get('cloudNick', ''); $('cloudUrl').value = store.get('cloudUrl', '');
+  $('cloudOn').onchange = () => {
+    if ($('cloudOn').checked && !confirm('Online-Rangliste einschalten?\n\nBei jedem Bezug werden Name, Bohnenname, Ertrag, Zeit, Einwaage, Modus und Score an deine Datenbank gesendet und sind dort für alle sichtbar, die die Adresse kennen. Kurven und Bewertungen bleiben auf dem Handy.')) { $('cloudOn').checked = false; return; }
+    store.set('cloudOn', $('cloudOn').checked);
+  };
+  $('cloudNick').onchange = () => store.set('cloudNick', $('cloudNick').value.trim());
+  $('cloudUrl').onchange = () => { let u = $('cloudUrl').value.trim().replace(/\/+$/, ''); if (u && !/^https:\/\//.test(u)) u = 'https://' + u; $('cloudUrl').value = u; store.set('cloudUrl', u); };
+  $('btnCloudTest').onclick = async () => {
+    $('cloudNick').onchange(); $('cloudUrl').onchange();
+    if (!cloudUrl()) { $('cloudInfo').textContent = 'Bitte die Datenbank-URL eintragen.'; return; }
+    $('cloudInfo').textContent = 'teste …';
+    try { await cloudReq('/players.json?shallow=true'); $('cloudInfo').textContent = '✓ Verbindung klappt' + (cloudReady() ? '' : ' – jetzt noch Name eintragen und Cloud einschalten'); }
+    catch (e) { $('cloudInfo').textContent = '✗ ' + (e.message || e); }
+  };
+  async function showBoard() {
+    const body = openSheet('🏆 Rangliste');
+    if (!cloudUrl()) { body.innerHTML = '<p class="muted">Die Rangliste braucht eine Datenbank. Trage unter „Einstellungen &amp; Debug“ die Datenbank-URL ein (Anleitung im Chat).</p>'; return; }
+    body.innerHTML = '<p class="muted">Lade …</p>';
+    let sh = {}, pl = {};
+    try { [sh, pl] = await Promise.all([cloudReq('/shots.json?orderBy=%22%24key%22&limitToLast=300'), cloudReq('/players.json')]); }
+    catch (e) { body.innerHTML = '<p class="muted">Laden fehlgeschlagen: ' + esc(e.message || String(e)) + '</p>'; return; }
+    sh = Object.values(sh || {}); pl = Object.values(pl || {});
+    let tab = 'shots', mode = 'all';
+    const medal = i => i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.';
+    const draw = () => {
+      let html = `<div class="seg" style="margin-bottom:10px"><button data-tab="shots" class="${tab === 'shots' ? 'on' : ''}">Beste Shots</button><button data-tab="pl" class="${tab === 'pl' ? 'on' : ''}">Spieler</button></div>`;
+      if (tab === 'shots') {
+        const list = sh.filter(x => mode === 'all' || x.mode === mode).sort((a, b) => b.score - a.score || b.ts - a.ts).slice(0, 25);
+        html += `<select id="bMode"><option value="all">Alle Modi</option><option value="single">Single</option><option value="double">Double</option></select>` +
+          (list.length ? list.map((x, i) => `<div class="item" style="${x.dev === devId ? 'background:#fff3d6' : ''}"><div><b>${medal(i)} ${esc(x.nick)}</b> · Score ${x.score}${x.perfect ? ' ⭐' : ''}<br><small>${esc(x.bean || '')} · ${x.yield} g (Ziel ${x.target}) in ${x.t} s · ${new Date(x.ts).toLocaleDateString('de-AT')}</small></div></div>`).join('') : '<p class="muted">Noch keine Shots in der Rangliste.</p>') +
+          '<p class="muted" style="font-size:12px">Zeigt die besten der letzten 300 Shots aller Spieler.</p>';
+      } else {
+        const list = pl.filter(x => x.n).sort((a, b) => (b.avg || 0) - (a.avg || 0));
+        html += list.length ? list.map((x, i) => `<div class="item"><div><b>${medal(i)} ${esc(x.nick)}</b> · Ø Score ${x.avg}<br><small>${x.n} Shots · ${fmtG(x.g || 0)} gemahlen · ${x.p || 0} ⭐ · Bester ${x.best || 0}</small></div></div>`).join('') : '<p class="muted">Noch keine Spieler.</p>';
+      }
+      body.innerHTML = html;
+      body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
+      const m = $('bMode'); if (m) { m.value = mode; m.onchange = () => { mode = m.value; draw(); }; }
+    };
+    draw();
+  }
+  $('btnBoard').onclick = showBoard;
+  renderCounts(); setTimeout(cloudFlush, 3000);
+
   // ---- Bohnen verwalten ----
   function showBeans() {
     const body = openSheet('Bohnen');
     const draw = () => {
       body.innerHTML =
-        (beans.length ? beans.map(b => `<div class="item"><div><b>${esc(b.name)}</b><br><small>${b.dose ? 'Einwaage ' + b.dose + ' g' : 'ohne Einwaage'}${b.note ? ' · ' + esc(b.note) : ''}${b.roast ? ' · Röstung ' + new Date(b.roast + 'T12:00').toLocaleDateString('de-AT') + ' (' + roastAge(b) + ' Tage)' : ''}</small></div><button class="mini" data-del="${b.id}">Löschen</button></div>`).join('')
+        (beans.length ? beans.map(b => `<div class="item"><div><b>${esc(b.name)}</b><br><small>${b.dose ? 'Einwaage ' + b.dose + ' g' : 'ohne Einwaage'}${bagLeft(b)}${b.note ? ' · ' + esc(b.note) : ''}${b.roast ? ' · Röstung ' + new Date(b.roast + 'T12:00').toLocaleDateString('de-AT') + ' (' + roastAge(b) + ' Tage)' : ''}</small></div><span style="display:flex;gap:6px">${b.bag ? `<button class="mini" data-new="${b.id}" title="Neue Packung">Neue Packung</button>` : ''}<button class="mini" data-del="${b.id}">Löschen</button></span></div>`).join('')
                       : '<p class="muted">Noch keine Bohnen angelegt.</p>') +
         `<div class="form">
            <input type="text" id="bName" placeholder="Name, z. B. Ethiopia Guji">
            <input type="number" id="bDose" step="0.1" inputmode="decimal" placeholder="Einwaage in g (optional, für das Verhältnis)">
+           <input type="number" id="bBag" step="1" inputmode="numeric" placeholder="Packungsgröße in g (optional, zeigt den Rest)">
            <input type="text" id="bNote" placeholder="Notiz (optional)">
            <label class="muted" style="font-size:13px">Röstdatum (optional)<input type="date" id="bRoast" style="width:100%;border:1px solid #dfc9a5;background:#fff;border-radius:12px;padding:10px 12px;font:600 15px ui-rounded,system-ui,sans-serif;color:var(--ink)"></label>
            <button class="primary" id="bAdd">Bohne hinzufügen</button>
          </div>`;
+      body.querySelectorAll('[data-new]').forEach(btn => btn.onclick = () => { const b = beans.find(x => x.id === btn.dataset.new), c = counts.beans[b.id]; b.startG = c ? c.g : 0; store.set('beans', beans); renderCounts(); draw(); toast('Neue Packung – Zähler startet bei 0'); });
       body.querySelectorAll('[data-del]').forEach(btn => btn.onclick = () => {
         if (!confirm('Bohne löschen? Gespeicherte Bezüge bleiben erhalten.')) return;
         beans = beans.filter(b => b.id !== btn.dataset.del); store.set('beans', beans); renderBeanSel(); draw();
       });
       $('bAdd').onclick = () => {
         const name = $('bName').value.trim(); if (!name) { $('bName').focus(); return; }
-        const b = { id: uid(), name, dose: parseFloat($('bDose').value) || 0, note: $('bNote').value.trim(), roast: $('bRoast').value || '' };
+        const b = { id: uid(), name, dose: parseFloat($('bDose').value) || 0, bag: parseFloat($('bBag').value) || 0, startG: 0, note: $('bNote').value.trim(), roast: $('bRoast').value || '' };
         beans.push(b); store.set('beans', beans); store.set('beanCur', b.id); renderBeanSel(); draw();
       };
     };
@@ -1815,7 +1929,7 @@
             const ratio = x.dose ? ` · 1:${(x.yield / x.dose).toFixed(1)}` : '';
             return `<label class="shot"><input type="checkbox" data-id="${x.id}" ${i >= 0 ? 'checked' : ''}><span class="dot" style="${i >= 0 ? 'background:' + COLORS[i] : ''}"></span>
               <span class="info"><b>${esc(x.beanName)}${x.perfect ? ' ⭐' : ''}</b> <small style="display:inline">${fmtDate(x.ts)}</small>
-              <small>${x.yield} g in ${x.t} s${ratio} · Ø ${x.avg} g/s · Spitze ${x.peak} g/s</small>${x.session ? `<small>${typeof x.taste === 'number' ? '👅 ' + tasteName(x.taste) : ''} <a href="#" data-rate="${x.id}" style="color:#c8561f;font-weight:700">${typeof x.taste === 'number' ? 'ändern' : '👅 Geschmack bewerten'}</a></small>` : ''}${x.tips && x.tips.length ? `<small>💡 ${esc(x.tips[0])}</small>` : ''}</span>
+              <small>${x.yield} g in ${x.t} s${ratio}${typeof x.score === 'number' ? ' · Score ' + x.score : ''} · Ø ${x.avg} g/s · Spitze ${x.peak} g/s</small>${x.session ? `<small>${typeof x.taste === 'number' ? '👅 ' + tasteName(x.taste) : ''} <a href="#" data-rate="${x.id}" style="color:#c8561f;font-weight:700">${typeof x.taste === 'number' ? 'ändern' : '👅 Geschmack bewerten'}</a></small>` : ''}${x.tips && x.tips.length ? `<small>💡 ${esc(x.tips[0])}</small>` : ''}</span>
               <button class="mini" data-del="${x.id}" type="button">✕</button></label>`;
           }).join('') : '<p class="muted">Noch keine gespeicherten Bezüge. Sie werden automatisch gespeichert, sobald ein Bezug endet.</p>'}
          ${shots.length ? '<div class="form"><button id="hCsv" type="button">Als CSV exportieren</button></div>' : ''}`;
@@ -1839,9 +1953,9 @@
   $('btnHist').onclick = showHistory;
 
   function exportCsv() {
-    const head = ['Datum', 'Bohne', 'Modus', 'Ziel_g', 'Einwaage_g', 'Ertrag_g', 'Zeit_s', 'Durchschnitt_g_s', 'Spitze_g_s', 'Geschmack_-2sauer_+2bitter'];
+    const head = ['Datum', 'Bohne', 'Modus', 'Ziel_g', 'Einwaage_g', 'Ertrag_g', 'Zeit_s', 'Durchschnitt_g_s', 'Spitze_g_s', 'Geschmack_-2sauer_+2bitter', 'Score'];
     const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-    const rows = shots.map(x => [new Date(x.ts).toISOString(), x.beanName, x.mode, x.target, x.dose, x.yield, x.t, x.avg, x.peak, typeof x.taste === 'number' ? x.taste : ''].map(q).join(','));
+    const rows = shots.map(x => [new Date(x.ts).toISOString(), x.beanName, x.mode, x.target, x.dose, x.yield, x.t, x.avg, x.peak, typeof x.taste === 'number' ? x.taste : '', typeof x.score === 'number' ? x.score : ''].map(q).join(','));
     const url = URL.createObjectURL(new Blob([[head.join(','), ...rows].join('\n')], { type: 'text/csv' }));
     const a = document.createElement('a'); a.href = url; a.download = 'bezuege.csv'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -1932,7 +2046,7 @@
   });
 
   // ---- Demo (nur für Tests: Adresse mit #demo; kein Button im normalen Betrieb) ----
-  if (/demo/.test(location.hash)) window.__t = { say: (t, o) => say(t, o), mascotShot: (a, d, y) => mascotShot(a, d, y), cheer: () => window.__cheer(), grindAdvice: (b, t, c) => grindAdvice(b, t, c), refShot: () => refShot(), showStats: () => showStats(), importBackup: t => importBackup(t), backupJson: () => backupJson(), rateShot: id => rateShot(id), learned: (b, t) => learnedWin(b, t), shots: () => shots, fireworks: (g, d) => fireworks(g, d), analyze: (x, p) => analyze(x, p), handlePacket: dv => handlePacket(dv), scaleT: () => scaleT, stats: () => pktStats };
+  if (/demo/.test(location.hash)) window.__t = { countShot: x => countShot(x), shotScore: x => shotScore(x), cloudQueue: x => cloudQueue(x), counts: () => counts, cloudFlush: () => cloudFlush(), showBoard: () => showBoard(), say: (t, o) => say(t, o), mascotShot: (a, d, y) => mascotShot(a, d, y), cheer: () => window.__cheer(), grindAdvice: (b, t, c) => grindAdvice(b, t, c), refShot: () => refShot(), showStats: () => showStats(), importBackup: t => importBackup(t), backupJson: () => backupJson(), rateShot: id => rateShot(id), learned: (b, t) => learnedWin(b, t), shots: () => shots, fireworks: (g, d) => fireworks(g, d), analyze: (x, p) => analyze(x, p), handlePacket: dv => handlePacket(dv), scaleT: () => scaleT, stats: () => pktStats };
   const btnDemo = document.createElement('button');
   btnDemo.id = 'btnDemo'; btnDemo.textContent = 'Demo';
   if (/demo/.test(location.hash)) document.querySelector('.buttons').appendChild(btnDemo);
